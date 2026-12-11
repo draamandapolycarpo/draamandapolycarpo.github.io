@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#2f6f6a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Consultório">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="icone-180.png">
+<link rel="icon" type="image/png" href="icone-180.png">
+<link rel="manifest" href="manifest.json">
+<title>Consultório – Prontuário</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<style>
+  :root{
+    --bg:#f5f3ef; --card:#ffffff; --ink:#22302e; --muted:#5d6b69; --line:#dcd8d0;
+    --pri:#2f6f6a; --pri-dark:#24585a; --pri-soft:#e3efec;
+    --warn:#a4512a; --warn-soft:#fbeee6; --ok:#2e7d4f; --ok-soft:#e5f3ea;
+    --plan:#fff6d9; --plan-line:#e7c766;
+    --r:14px;
+  }
+  *{box-sizing:border-box}
+  html{font-size:18px}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    line-height:1.5;-webkit-text-size-adjust:100%}
+  h1,h2,h3{line-height:1.25;margin:0 0 .5rem}
+  h1{font-size:1.5rem} h2{font-size:1.3rem} h3{font-size:1.1rem}
+  button,input,select,textarea{font:inherit;color:inherit}
+  .wrap{max-width:900px;margin:0 auto;padding:1rem max(1rem,env(safe-area-inset-right)) calc(6rem + env(safe-area-inset-bottom)) max(1rem,env(safe-area-inset-left))}
+
+  /* Topo */
+  header.top{position:sticky;top:0;z-index:20;background:var(--pri);color:#fff;
+    box-shadow:0 2px 8px rgba(0,0,0,.12)}
+  header.top{padding-top:env(safe-area-inset-top)}
+  header.top .in{max-width:900px;margin:0 auto;padding:.6rem max(1rem,env(safe-area-inset-right)) .6rem max(1rem,env(safe-area-inset-left));display:flex;align-items:center;gap:.5rem;flex-wrap:nowrap}
+  header.top .marca{font-weight:700;font-size:1.15rem;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  @media (max-width:480px){header.top .marca{font-size:1rem} #status{font-size:.8rem;padding:.25rem .55rem} .btn-topo{padding:.4rem .6rem}}
+  #status{font-size:.95rem;padding:.3rem .7rem;border-radius:999px;background:rgba(255,255,255,.18);white-space:nowrap}
+  #status.erro{background:#ffd9c7;color:#7a2f0c;font-weight:600}
+  #status.salvando{background:rgba(255,255,255,.3)}
+  .btn-topo{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.35);color:#fff;
+    border-radius:10px;padding:.5rem .8rem;min-height:44px;cursor:pointer}
+  .btn-topo:hover{background:rgba(255,255,255,.25)}
+
+  /* Botões */
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;
+    min-height:52px;padding:.7rem 1.2rem;border-radius:12px;border:2px solid var(--pri);
+    background:var(--pri);color:#fff;font-weight:600;font-size:1rem;cursor:pointer;text-decoration:none}
+  .btn:hover{background:var(--pri-dark)}
+  .btn.sec{background:#fff;color:var(--pri)}
+  .btn.sec:hover{background:var(--pri-soft)}
+  .btn.alerta{background:#fff;color:var(--warn);border-color:var(--warn)}
+  .btn.alerta:hover{background:var(--warn-soft)}
+  .btn.peq{min-height:44px;padding:.45rem .9rem;font-size:.95rem}
+  .btn.largo{width:100%}
+  .btn:disabled{opacity:.5;cursor:default}
+  .linha-btns{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}
+
+  /* Campos */
+  label{display:block;font-weight:600;margin:0 0 .3rem}
+  .dica{font-weight:400;color:var(--muted);font-size:.9rem}
+  input[type=text],input[type=email],input[type=password],input[type=date],input[type=tel],input[type=search],select,textarea{
+    width:100%;padding:.75rem .85rem;border:2px solid var(--line);border-radius:10px;background:#fff;min-height:52px;font-size:1rem}
+  input,select,textarea{-webkit-appearance:none;appearance:none}
+  input[type=date]{display:block;line-height:1.4;text-align:left}
+  input[type=date]::-webkit-date-and-time-value{text-align:left;min-height:1.4em}
+  select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);
+    background-position:calc(100% - 20px) 50%,calc(100% - 14px) 50%;background-size:6px 6px;background-repeat:no-repeat;padding-right:2.5rem}
+  button{-webkit-tap-highlight-color:rgba(47,111,106,.15);touch-action:manipulation}
+  textarea{min-height:130px;resize:vertical}
+  textarea.grande{min-height:320px}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--pri);box-shadow:0 0 0 3px var(--pri-soft)}
+  .campo{margin-bottom:1.1rem}
+  .grade{display:grid;grid-template-columns:1fr 1fr;gap:0 1rem}
+  @media (max-width:640px){.grade{grid-template-columns:1fr}}
+  .cheio{grid-column:1/-1}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:1.1rem;margin-bottom:1rem}
+  .muted{color:var(--muted)}
+  .vazio{text-align:center;color:var(--muted);padding:2rem 1rem}
+
+  /* Abas */
+  .abas{display:flex;gap:.4rem;overflow-x:auto;padding-bottom:.3rem;margin:0 0 1rem;-webkit-overflow-scrolling:touch}
+  .aba{flex:0 0 auto;min-height:48px;padding:.55rem 1rem;border-radius:999px;border:2px solid var(--line);
+    background:#fff;cursor:pointer;font-weight:600;color:var(--muted)}
+  .aba.ativa{background:var(--pri);border-color:var(--pri);color:#fff}
+
+  /* Lista de pacientes */
+  .paciente-item{display:flex;align-items:center;gap:.8rem;width:100%;text-align:left;background:#fff;
+    border:1px solid var(--line);border-radius:var(--r);padding:1rem;margin-bottom:.7rem;cursor:pointer;min-height:64px}
+  .paciente-item:hover{border-color:var(--pri);background:#fbfdfc}
+  .avatar{flex:0 0 46px;height:46px;border-radius:50%;background:var(--pri-soft);color:var(--pri);
+    display:flex;align-items:center;justify-content:center;font-weight:700;font-size:1.05rem}
+  .paciente-item .nome{font-weight:700;font-size:1.05rem}
+  .paciente-item .info{color:var(--muted);font-size:.92rem}
+
+  .faixa{border-radius:12px;padding:.9rem 1rem;margin-bottom:1rem}
+  .faixa.arquivado{background:var(--warn-soft);border:1px solid #efc7b1;color:#6d3215}
+  .faixa.aviso{background:var(--warn-soft);border:1px solid #efc7b1}
+  .faixa.ok{background:var(--ok-soft);border:1px solid #b9dcc6}
+  .plano{background:var(--plan);border:2px solid var(--plan-line);border-radius:12px;padding:1rem;margin-bottom:1rem}
+  .plano .titulo{font-weight:700;margin-bottom:.3rem}
+  .plano .texto{white-space:pre-wrap}
+
+  .idade{display:inline-block;margin-top:.35rem;background:var(--pri-soft);color:var(--pri-dark);border-radius:8px;padding:.15rem .6rem;font-weight:600}
+
+  /* Evoluções */
+  .evo{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:1rem;margin-bottom:1rem}
+  .evo .cab{display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap;align-items:baseline;margin-bottom:.5rem}
+  .evo .num{font-weight:700;font-size:1.05rem}
+  .evo .texto{white-space:pre-wrap;word-wrap:break-word}
+  .evo .meta{font-size:.85rem;color:var(--muted);margin-top:.6rem}
+  .evo.nova{border:2px solid var(--pri);box-shadow:0 4px 14px rgba(47,111,106,.12)}
+  .versao{border-left:4px solid var(--line);padding:.4rem .8rem;margin:.6rem 0;background:#faf9f6;border-radius:0 8px 8px 0}
+  .versao .quando{font-size:.85rem;color:var(--muted);font-weight:600}
+  .versao .texto{white-space:pre-wrap}
+  details summary{cursor:pointer;color:var(--pri);font-weight:600;min-height:44px;display:flex;align-items:center}
+
+  /* Login */
+  .login{max-width:440px;margin:6vh auto 2rem;padding:0 1rem}
+  .login .card{padding:1.5rem}
+  .login h1{text-align:center;color:var(--pri)}
+  .msg{border-radius:10px;padding:.75rem 1rem;margin-bottom:1rem}
+  .msg.erro{background:var(--warn-soft);color:#7a2f0c;border:1px solid #efc7b1}
+  .msg.ok{background:var(--ok-soft);color:#1f5a37;border:1px solid #b9dcc6}
+  .link{background:none;border:none;color:var(--pri);text-decoration:underline;cursor:pointer;padding:.5rem;min-height:44px}
+
+  /* Menu e diálogo */
+  .menu{position:absolute;right:1rem;top:100%;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:12px;
+    box-shadow:0 10px 30px rgba(0,0,0,.15);padding:.4rem;min-width:250px;z-index:30}
+  .menu button{display:block;width:100%;text-align:left;background:none;border:none;padding:.85rem 1rem;border-radius:8px;cursor:pointer;min-height:48px}
+  .menu button:hover{background:var(--pri-soft)}
+  .menu .sub{font-size:.85rem;color:var(--muted);padding:.2rem 1rem .5rem}
+  .fundo{position:fixed;inset:0;background:rgba(20,30,30,.45);z-index:50;display:flex;align-items:center;justify-content:center;padding:1rem}
+  .dialogo{background:#fff;border-radius:16px;max-width:480px;width:100%;padding:1.4rem;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+  .dialogo p{margin:.3rem 0 1.1rem}
+  .voltar{background:none;border:none;color:var(--pri);font-weight:600;cursor:pointer;padding:.5rem 0;min-height:44px;font-size:1rem}
+  .titulo-paciente{display:flex;justify-content:space-between;gap:.6rem;flex-wrap:wrap;align-items:center;margin-bottom:1rem}
+  .rodape{text-align:center;color:var(--muted);font-size:.85rem;margin-top:2rem}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* ============================================================
+   CONFIGURAÇÃO DO BANCO (Supabase)
+   A chave abaixo é pública por natureza; os dados ficam protegidos
+   pela senha da psicóloga e pelas regras de segurança do banco.
+   ============================================================ */
+const SUPABASE_URL = 'https://tphknpuexcvkgoknxrlr.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_AFebLSZlQG8_jPOso9KptA_qseIZOJg';
+const MINUTOS_INATIVIDADE = 30;
+
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+});
+
+/* ============================== utilidades ============================== */
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hojeISO = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset()*60000).toISOString().slice(0,10); };
+const dataBR = (iso) => { if (!iso) return ''; const [a,m,d] = String(iso).slice(0,10).split('-'); return `${d}/${m}/${a}`; };
+const dataHoraBR = (ts) => ts ? new Date(ts).toLocaleString('pt-BR', {day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}) : '';
+const diaSemana = (iso) => iso ? new Date(iso+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'long'}) : '';
+function idade(iso){
+  if (!iso) return null;
+  const n = new Date(iso+'T12:00:00'), h = new Date();
+  let i = h.getFullYear() - n.getFullYear();
+  const m = h.getMonth() - n.getMonth();
+  if (m < 0 || (m === 0 && h.getDate() < n.getDate())) i--;
+  return (i >= 0 && i < 130) ? i : null;
+}
+const iniciais = (nome) => (nome || '?').trim().split(/\s+/).filter(Boolean).map(p=>p[0]).slice(0,2).join('').toUpperCase() || '?';
+const semAcento = (s) => (s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+const uuid = () => (crypto.randomUUID ? crypto.randomUUID() :
+  'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random()*16|0; return (c==='x'?r:(r&3|8)).toString(16); }));
+
+function mascaraCPF(v){ v = v.replace(/\D/g,'').slice(0,11);
+  return v.replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d{1,2})$/,'$1-$2'); }
+function mascaraTel(v){ v = v.replace(/\D/g,'').slice(0,11);
+  if (v.length <= 10) return v.replace(/(\d{2})(\d)/,'($1) $2').replace(/(\d{4})(\d)/,'$1-$2');
+  return v.replace(/(\d{2})(\d)/,'($1) $2').replace(/(\d{5})(\d)/,'$1-$2'); }
+function mascaraValor(v){ v = v.replace(/\D/g,''); if (!v) return ''; v = (parseInt(v,10)/100).toFixed(2);
+  return 'R$ ' + v.replace('.',',').replace(/\B(?=(\d{3})+(?!\d))/g,'.'); }
+
+/* ============================== estado ============================== */
+const S = {
+  usuario: null,
+  tela: 'carregando',      // carregando | login | lista | paciente
+  modoLogin: 'entrar',     // entrar | criar | esqueci | novaSenha
+  msgLogin: null,
+  pacientes: [],
+  listaAba: 'ativos',
+  busca: '',
+  atual: null,             // paciente aberto
+  abaPaciente: 'dados',
+  evolucoes: [],
+  filtroData: '',
+  novaEv: null,            // evolução sendo escrita agora
+  editando: null,          // id da evolução em edição
+  versoes: {},             // id evolução -> [versões]
+  planosAnteriores: [],
+  menuAberto: false,
+};
+
+/* ============================================================
+   SALVAMENTO AUTOMÁTICO COM FILA À PROVA DE FALHAS
+   Cada alteração entra numa fila guardada também neste aparelho.
+   Ela só sai da fila depois que o banco confirma. Se a internet
+   cair, o app continua tentando até conseguir.
+   ============================================================ */
+const CHAVE_FILA = 'consultorio_fila_v1';
+let fila = {};
+try { fila = JSON.parse(localStorage.getItem(CHAVE_FILA) || '{}'); } catch { fila = {}; }
+const criados = new Set();   // ids que já foram inseridos com sucesso
+let timerSalvar = null, salvando = false, ultimoSalvo = null, erroSalvar = false, timerRetry = null;
+
+function gravarFila(){ try { localStorage.setItem(CHAVE_FILA, JSON.stringify(fila)); } catch {} }
+function temPendencias(){ return Object.keys(fila).length > 0; }
+
+function agendarSalvar({ tabela, id, novo = false, campos }){
+  const chave = tabela + ':' + id;
+  const op = fila[chave] || { tabela, id, novo, campos: {} };
+  op.novo = op.novo || novo;
+  Object.assign(op.campos, campos);
+  fila[chave] = op;
+  gravarFila();
+  mostrarStatus();
+  clearTimeout(timerSalvar);
+  timerSalvar = setTimeout(salvarAgora, 900);
+}
+
+async function executarOp(op){
+  if (op.novo && !criados.has(op.id)) {
+    const { data, error } = await sb.from(op.tabela).insert({ id: op.id, ...op.campos }).select().single();
+    if (!error) { criados.add(op.id); return data; }
+    if (error.code !== '23505') throw error;   // 23505 = já existe: então só atualiza
+    criados.add(op.id);
+  }
+  const { data, error } = await sb.from(op.tabela).update(op.campos).eq('id', op.id).select().single();
+  if (error) throw error;
+  return data;
+}
+
+async function salvarAgora(){
+  clearTimeout(timerSalvar);
+  if (salvando) { timerSalvar = setTimeout(salvarAgora, 400); return; }
+  if (!S.usuario || !temPendencias()) { mostrarStatus(); return; }
+  salvando = true; erroSalvar = false; mostrarStatus();
+  for (const chave of Object.keys(fila)) {
+    const op = fila[chave];
+    delete fila[chave];
+    try {
+      const linha = await executarOp(op);
+      aoSalvar(op, linha);
+    } catch (e) {
+      console.error('Falha ao salvar', e);
+      const depois = fila[chave];
+      fila[chave] = depois ? { ...op, novo: op.novo || depois.novo, campos: { ...op.campos, ...depois.campos } } : op;
+      erroSalvar = true;
+    }
+    gravarFila();
+  }
+  salvando = false;
+  if (!erroSalvar) ultimoSalvo = new Date();
+  mostrarStatus();
+  if (erroSalvar) { clearTimeout(timerRetry); timerRetry = setTimeout(salvarAgora, 5000); }
+  else if (temPendencias()) salvarAgora();
+}
+
+function aoSalvar(op, linha){
+  if (!linha) return;
+  if (op.tabela === 'pacientes') {
+    const i = S.pacientes.findIndex(p => p.id === linha.id);
+    if (i >= 0) S.pacientes[i] = { ...S.pacientes[i], ...linha }; else S.pacientes.push(linha);
+    if (S.atual && S.atual.id === linha.id) {
+      S.atual.atualizado_em = linha.atualizado_em; S.atual.arquivado = linha.arquivado; S.atual.arquivado_em = linha.arquivado_em;
+    }
+  }
+  if (op.tabela === 'evolucoes') {
+    const i = S.evolucoes.findIndex(e => e.id === linha.id);
+    if (i >= 0) S.evolucoes[i] = { ...S.evolucoes[i], numero: linha.numero, atualizado_em: linha.atualizado_em, criado_em: linha.criado_em, planejamento_da_sessao: linha.planejamento_da_sessao };
+    if (S.novaEv && S.novaEv.id === linha.id) {
+      const primeiraVez = !S.novaEv.numeroReal;
+      S.novaEv.numeroReal = linha.numero;
+      S.novaEv.planejamento_da_sessao = linha.planejamento_da_sessao;
+      if (primeiraVez) {
+        S.novaEv.planoMostrado = linha.planejamento_da_sessao || S.novaEv.planoMostrado;
+        // O planejamento foi guardado e o campo da próxima sessão foi liberado no banco
+        if (S.atual && S.atual.id === linha.paciente_id) S.atual.planejamento = '';
+        const el = $('#nova-num'); if (el) el.textContent = 'Sessão nº ' + linha.numero;
+      }
+    }
+  }
+}
+
+function mostrarStatus(){
+  const el = $('#status'); if (!el) return;
+  el.className = '';
+  if (erroSalvar) { el.className = 'erro'; el.textContent = '⚠ Sem conexão — tentando salvar de novo…'; }
+  else if (salvando || temPendencias()) { el.className = 'salvando'; el.textContent = 'Salvando…'; }
+  else if (ultimoSalvo) { el.textContent = '✓ Salvo às ' + ultimoSalvo.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}); }
+  else { el.textContent = '✓ Salvo'; }
+}
+
+window.addEventListener('beforeunload', (e) => {
+  if (temPendencias() || salvando) { salvarAgora(); e.preventDefault(); e.returnValue = ''; }
+});
+window.addEventListener('online', salvarAgora);
+window.addEventListener('pagehide', () => { salvarAgora(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') salvarAgora(); });
+
+/* ============================== inatividade ============================== */
+let ultimoUso = Date.now();
+['click','keydown','touchstart','scroll'].forEach(ev => window.addEventListener(ev, () => { ultimoUso = Date.now(); }, { passive: true }));
+setInterval(async () => {
+  if (S.usuario && Date.now() - ultimoUso > MINUTOS_INATIVIDADE * 60000) {
+    await salvarAgora();
+    if (!temPendencias()) {
+      S.msgLogin = { tipo: 'ok', texto: `Por segurança, o sistema foi bloqueado após ${MINUTOS_INATIVIDADE} minutos sem uso. Tudo foi salvo. Entre novamente.` };
+      S.modoLogin = 'entrar';
+      await sb.auth.signOut();
+    }
+  }
+}, 30000);
+
+/* ============================== dados ============================== */
+async function buscarTudo(tabela, filtro){
+  let todos = [], de = 0; const passo = 1000;
+  while (true) {
+    let q = sb.from(tabela).select('*').order('id').range(de, de + passo - 1);
+    if (filtro) q = filtro(q);
+    const { data, error } = await q;
+    if (error) throw error;
+    todos = todos.concat(data);
+    if (data.length < passo) break;
+    de += passo;
+  }
+  return todos;
+}
+
+async function carregarPacientes(){
+  const { data, error } = await sb.from('pacientes').select('id,nome,dados,planejamento,arquivado,arquivado_em,criado_em,atualizado_em').order('nome');
+  if (error) { alerta('Não foi possível carregar os pacientes. Verifique a internet e tente novamente.'); return; }
+  data.forEach(p => criados.add(p.id));
+  S.pacientes = data;
+}
+
+async function abrirPaciente(id, aba = 'dados'){
+  await salvarAgora();
+  const { data, error } = await sb.from('pacientes').select('*').eq('id', id).single();
+  if (error) { alerta('Não foi possível abrir este paciente.'); return; }
+  criados.add(data.id);
+  S.atual = data; S.abaPaciente = aba; S.novaEv = null; S.editando = null; S.versoes = {}; S.filtroData = '';
+  S.tela = 'paciente'; S.planosAnteriores = [];
+  await carregarEvolucoes();
+  if (aba === 'proxima') await carregarPlanos();
+  render(); window.scrollTo(0,0);
+}
+
+async function carregarEvolucoes(){
+  const { data, error } = await sb.from('evolucoes').select('*').eq('paciente_id', S.atual.id)
+    .order('data', { ascending: false }).order('numero', { ascending: false });
+  if (error) { alerta('Não foi possível carregar as evoluções.'); return; }
+  data.forEach(e => criados.add(e.id));
+  S.evolucoes = data;
+}
+
+/* ============================== desenho da tela ============================== */
+function render(){
+  const app = $('#app');
+  if (S.tela === 'carregando') { app.innerHTML = '<div class="vazio" style="margin-top:20vh">Carregando…</div>'; return; }
+  if (S.tela === 'login') { app.innerHTML = telaLogin(); ligarLogin(); return; }
+  app.innerHTML = topo() + '<div class="wrap">' + (S.tela === 'lista' ? telaLista() : telaPaciente()) +
+    '<p class="rodape">Dados sigilosos — uso exclusivo da psicóloga responsável (LGPD e Código de Ética do Psicólogo).</p></div>';
+  mostrarStatus();
+  ligarTela();
+}
+
+function topo(){
+  const ult = localStorage.getItem('consultorio_ultimo_backup');
+  const dias = ult ? Math.floor((Date.now() - new Date(ult)) / 86400000) : null;
+  return `<header class="top"><div class="in" style="position:relative">
+    <div class="marca">🌿 Meu Consultório</div>
+    <span id="status">✓ Salvo</span>
+    <button class="btn-topo" data-acao="menu" aria-haspopup="true">☰ Menu</button>
+    ${S.menuAberto ? `<div class="menu" role="menu">
+      <button data-acao="backup">💾 Fazer backup</button>
+      <div class="sub">${ult ? 'Último backup: ' + (dias === 0 ? 'hoje' : dias === 1 ? 'ontem' : `há ${dias} dias`) : 'Nenhum backup feito neste aparelho ainda'}</div>
+      <button data-acao="restaurar-backup">📂 Restaurar backup</button>
+      <button data-acao="trocar-senha">🔑 Trocar senha</button>
+      <button data-acao="sair">🚪 Sair (bloquear)</button>
+    </div>` : ''}
+  </div></header>`;
+}
+
+/* ---------- Lista de pacientes ---------- */
+function telaLista(){
+  const termo = semAcento(S.busca);
+  const lista = S.pacientes
+    .filter(p => S.listaAba === 'ativos' ? !p.arquivado : p.arquivado)
+    .filter(p => !termo || semAcento(p.nome).includes(termo))
+    .sort((a,b) => (a.nome||'').localeCompare(b.nome||'', 'pt-BR'));
+  const nAtivos = S.pacientes.filter(p => !p.arquivado).length;
+  const nArq = S.pacientes.length - nAtivos;
+  const ult = localStorage.getItem('consultorio_ultimo_backup');
+  const lembrarBackup = S.pacientes.length > 0 && (!ult || Date.now() - new Date(ult) > 7 * 86400000);
+
+  return `
+    ${lembrarBackup ? `<div class="faixa aviso"><strong>Lembrete:</strong> ${ult ? 'faz mais de uma semana desde o último backup.' : 'você ainda não fez nenhum backup neste aparelho.'}
+      Seus dados estão salvos no banco, mas uma cópia extra é sempre bom.
+      <div style="margin-top:.6rem"><button class="btn peq sec" data-acao="backup">💾 Fazer backup agora</button></div></div>` : ''}
+    <div class="linha-btns" style="justify-content:space-between;margin-bottom:1rem">
+      <h1 style="margin:0">Pacientes</h1>
+      <button class="btn" data-acao="novo-paciente">＋ Novo paciente</button>
+    </div>
+    <div class="abas" role="tablist">
+      <button class="aba ${S.listaAba==='ativos'?'ativa':''}" data-lista="ativos">Ativos (${nAtivos})</button>
+      <button class="aba ${S.listaAba==='arquivados'?'ativa':''}" data-lista="arquivados">Arquivados (${nArq})</button>
+    </div>
+    <div class="campo"><input type="search" id="busca" placeholder="🔍 Buscar paciente pelo nome" value="${esc(S.busca)}" autocomplete="off"></div>
+    ${S.listaAba==='arquivados' ? '<p class="muted">Pacientes arquivados continuam com todos os dados guardados. Toque em “Restaurar” para trazer de volta à lista principal.</p>' : ''}
+    <div id="lista">
+      ${lista.length ? lista.map(p => {
+        const id_ = idade(p.dados?.nascimento);
+        return `<div style="display:flex;gap:.5rem;align-items:stretch">
+          <button class="paciente-item" data-abrir="${p.id}">
+            <span class="avatar">${esc(iniciais(p.nome))}</span>
+            <span style="flex:1;min-width:0">
+              <span class="nome">${esc(p.nome || '(sem nome)')}</span><br>
+              <span class="info">${[id_ !== null ? id_ + ' anos' : '', p.dados?.telefone || '',
+                p.arquivado ? 'Arquivado em ' + dataBR(p.arquivado_em) : ''].filter(Boolean).map(esc).join(' · ') || '&nbsp;'}</span>
+            </span>
+            <span aria-hidden="true" class="muted">›</span>
+          </button>
+          ${p.arquivado ? `<button class="btn sec" style="margin-bottom:.7rem" data-restaurar="${p.id}">↩ Restaurar</button>` : ''}
+        </div>`;
+      }).join('') : `<div class="vazio">${S.busca ? 'Nenhum paciente encontrado com esse nome.' :
+          S.listaAba==='ativos' ? 'Nenhum paciente cadastrado ainda.<br>Toque em “Novo paciente” para começar.' : 'Nenhum paciente arquivado.'}</div>`}
+    </div>`;
+}
+
+/* ---------- Tela do paciente ---------- */
+function telaPaciente(){
+  const p = S.atual;
+  const abas = [['dados','Dados pessoais'],['anamnese','Anamnese'],['evolucoes',`Evoluções (${S.evolucoes.length})`],['proxima','Próxima sessão']];
+  let corpo = '';
+  if (S.abaPaciente === 'dados') corpo = abaDados(p);
+  if (S.abaPaciente === 'anamnese') corpo = abaAnamnese(p);
+  if (S.abaPaciente === 'evolucoes') corpo = abaEvolucoes(p);
+  if (S.abaPaciente === 'proxima') corpo = abaProxima(p);
+  return `
+    <button class="voltar" data-acao="voltar">‹ Voltar para pacientes</button>
+    ${p.arquivado ? `<div class="faixa arquivado"><strong>Paciente arquivado</strong> em ${dataBR(p.arquivado_em)}. Todos os dados estão guardados.
+      <div style="margin-top:.6rem"><button class="btn peq" data-restaurar="${p.id}">↩ Restaurar para a lista principal</button></div></div>` : ''}
+    <div class="titulo-paciente">
+      <h1 id="titulo-nome" style="margin:0">${esc(p.nome || 'Novo paciente')}</h1>
+      ${!p.arquivado ? `<button class="btn peq alerta" data-arquivar="${p.id}">🗄 Arquivar</button>` : ''}
+    </div>
+    <div class="abas" role="tablist">
+      ${abas.map(([k,t]) => `<button class="aba ${S.abaPaciente===k?'ativa':''}" data-aba="${k}">${t}</button>`).join('')}
+    </div>
+    ${corpo}`;
+}
+
+const CAMPOS_DADOS = [
+  ['nome','Nome completo','text',true],
+  ['nascimento','Data de nascimento','date'],
+  ['cpf','CPF','cpf'],
+  ['telefone','Telefone','tel'],
+  ['email','E-mail','email'],
+  ['endereco','Endereço','text',true],
+  ['profissao','Profissão','text'],
+  ['estado_civil','Estado civil','estadocivil'],
+  ['emergencia_nome','Contato de emergência — nome','text'],
+  ['emergencia_tel','Contato de emergência — telefone','tel'],
+  ['responsavel','Responsável legal (se menor de idade)','text',true],
+  ['inicio','Data de início do atendimento','date'],
+  ['valor','Valor da sessão','valor'],
+  ['observacoes','Observações','textarea',true],
+];
+
+function abaDados(p){
+  const d = p.dados || {};
+  const id_ = idade(d.nascimento);
+  return `<div class="card"><div class="grade">
+    ${CAMPOS_DADOS.map(([k, rot, tipo, cheio]) => {
+      const v = k === 'nome' ? p.nome : (d[k] || '');
+      let input;
+      if (tipo === 'textarea') input = `<textarea data-dado="${k}" id="f-${k}">${esc(v)}</textarea>`;
+      else if (tipo === 'estadocivil') input = `<select data-dado="${k}" id="f-${k}">${['','Solteiro(a)','Casado(a)','União estável','Divorciado(a)','Separado(a)','Viúvo(a)','Outro']
+          .map(o => `<option ${o===v?'selected':''} value="${esc(o)}">${o || 'Selecione…'}</option>`).join('')}</select>`;
+      else {
+        const t = tipo === 'date' ? 'date' : tipo === 'email' ? 'email' : (tipo === 'tel' || tipo === 'cpf' || tipo === 'valor') ? 'tel' : 'text';
+        input = `<input type="${t}" data-dado="${k}" data-mascara="${tipo}" id="f-${k}" value="${esc(v)}" autocomplete="off" ${tipo==='valor'?'inputmode="numeric" placeholder="R$ 0,00"':''}>`;
+      }
+      let extra = '';
+      if (k === 'nascimento') extra = `<div id="idade">${id_ !== null ? `<span class="idade">${id_} anos</span>` : ''}</div>`;
+      if (k === 'responsavel') extra = `<div id="aviso-menor" class="dica">${id_ !== null && id_ < 18 ? '⚠ Paciente menor de idade: preencha o responsável legal.' : ''}</div>`;
+      return `<div class="campo ${cheio ? 'cheio' : ''}"><label for="f-${k}">${rot}</label>${input}${extra}</div>`;
+    }).join('')}
+  </div></div>
+  <p class="muted">As alterações são salvas automaticamente enquanto você digita.</p>`;
+}
+
+const CAMPOS_ANAMNESE = [
+  ['queixa','Queixa principal'],
+  ['historico_queixa','Histórico da queixa'],
+  ['historico_familiar','Histórico familiar'],
+  ['saude','Saúde física e medicações em uso'],
+  ['acompanhamentos','Acompanhamentos anteriores (psicológico / psiquiátrico)'],
+  ['rotina','Rotina, trabalho e relações'],
+  ['expectativas','Expectativas com a terapia'],
+  ['observacoes','Observações'],
+];
+function abaAnamnese(p){
+  const a = p.anamnese || {};
+  return `<div class="card">
+    ${CAMPOS_ANAMNESE.map(([k, rot]) => `<div class="campo"><label for="a-${k}">${rot}</label>
+      <textarea id="a-${k}" data-anamnese="${k}">${esc(a[k] || '')}</textarea></div>`).join('')}
+  </div><p class="muted">As alterações são salvas automaticamente enquanto você digita.</p>`;
+}
+
+function abaEvolucoes(p){
+  const lista = S.evolucoes.filter(e => !S.filtroData || e.data === S.filtroData)
+    .filter(e => !S.novaEv || e.id !== S.novaEv.id);
+  const proxNum = (S.evolucoes.reduce((m,e) => Math.max(m, e.numero || 0), 0)) + 1;
+  let nova = '';
+  if (S.novaEv) {
+    const n = S.novaEv;
+    const plano = n.planoMostrado;
+    nova = `<div class="evo nova">
+      ${plano ? `<div class="plano"><div class="titulo">📌 Planejado para esta sessão</div><div class="texto">${esc(plano)}</div></div>` :
+        `<div class="faixa" style="background:#f3f1ec">Nenhum planejamento foi anotado para esta sessão.</div>`}
+      <div class="cab"><span class="num" id="nova-num">Sessão nº ${n.numeroReal || proxNum}</span></div>
+      <div class="campo" style="max-width:260px"><label for="nova-data">Data</label>
+        <input type="date" id="nova-data" value="${esc(n.data)}"></div>
+      <div class="campo"><label for="nova-texto">Evolução</label>
+        <textarea class="grande" id="nova-texto" placeholder="Escreva aqui a evolução da sessão…">${esc(n.texto)}</textarea></div>
+      <div class="linha-btns"><button class="btn" data-acao="concluir-nova">✓ Concluir</button>
+        <span class="muted">Salva automaticamente enquanto você digita.</span></div>
+    </div>`;
+  }
+  return `
+    ${!S.novaEv ? `${p.planejamento?.trim() ? `<div class="plano"><div class="titulo">📌 Planejado para a próxima sessão</div><div class="texto">${esc(p.planejamento)}</div></div>` : ''}
+      <button class="btn largo" data-acao="nova-evolucao" style="margin-bottom:1rem">＋ Nova evolução</button>` : ''}
+    ${nova}
+    <div class="card" style="padding:.8rem 1rem">
+      <div class="linha-btns">
+        <div style="flex:1;min-width:200px"><label for="filtro-data">Buscar por data</label>
+          <input type="date" id="filtro-data" value="${esc(S.filtroData)}"></div>
+        ${S.filtroData ? `<button class="btn sec peq" style="align-self:flex-end;min-height:52px" data-acao="limpar-filtro">Mostrar todas</button>` : ''}
+      </div>
+    </div>
+    ${lista.length ? lista.map(e => cartaoEvolucao(e)).join('') :
+      `<div class="vazio">${S.filtroData ? 'Nenhuma evolução nesta data.' : (S.novaEv ? '' : 'Nenhuma evolução registrada ainda.')}</div>`}`;
+}
+
+function cartaoEvolucao(e){
+  const editando = S.editando === e.id;
+  const versoes = S.versoes[e.id];
+  return `<div class="evo" id="evo-${e.id}">
+    <div class="cab"><span class="num">Sessão nº ${e.numero ?? '…'}</span>
+      <span class="muted">${dataBR(e.data)} · ${diaSemana(e.data)}</span></div>
+    ${e.planejamento_da_sessao ? `<details><summary>📌 Ver o que foi planejado para esta sessão</summary>
+      <div class="plano" style="margin-top:.4rem"><div class="texto">${esc(e.planejamento_da_sessao)}</div></div></details>` : ''}
+    ${editando ? `
+      <div class="campo" style="max-width:260px"><label for="ed-data-${e.id}">Data</label>
+        <input type="date" id="ed-data-${e.id}" data-ed-data="${e.id}" value="${esc(e.data)}"></div>
+      <div class="campo"><label for="ed-${e.id}">Evolução</label>
+        <textarea class="grande" id="ed-${e.id}" data-ed-texto="${e.id}">${esc(e.texto)}</textarea></div>
+      <div class="linha-btns"><button class="btn" data-acao="fim-edicao">✓ Concluir edição</button>
+        <span class="muted">A versão anterior fica guardada no histórico.</span></div>`
+    : `<div class="texto">${esc(e.texto) || '<span class="muted">(em branco)</span>'}</div>
+       <div class="linha-btns" style="margin-top:.8rem">
+         <button class="btn sec peq" data-editar="${e.id}">✏ Editar</button>
+         <button class="btn sec peq" data-versoes="${e.id}">🕘 ${versoes ? 'Ocultar versões anteriores' : 'Versões anteriores'}</button>
+       </div>`}
+    ${versoes ? `<div style="margin-top:.6rem">${versoes.length ? versoes.map(v => `<div class="versao">
+        <div class="quando">Versão salva em ${dataHoraBR(v.versao_de)} (data da sessão: ${dataBR(v.data)})</div>
+        <div class="texto">${esc(v.texto)}</div></div>`).join('') : '<p class="muted">Esta evolução ainda não foi alterada depois de escrita.</p>'}</div>` : ''}
+    <div class="meta">Registrada em ${dataHoraBR(e.criado_em)}${e.atualizado_em && e.criado_em && (new Date(e.atualizado_em) - new Date(e.criado_em) > 600000) ? ' · última alteração em ' + dataHoraBR(e.atualizado_em) : ''}</div>
+  </div>`;
+}
+
+function abaProxima(p){
+  return `<div class="card">
+    <div class="campo"><label for="planejamento">O que pretendo trabalhar na próxima sessão</label>
+      <textarea class="grande" id="planejamento" placeholder="Ex.: retomar o tema…, propor a atividade…, observar…">${esc(p.planejamento || '')}</textarea></div>
+    <p class="muted" style="margin:0">Este planejamento aparece em destaque no topo quando você abrir uma <strong>nova evolução</strong> deste paciente.
+      Ao registrar a evolução, ele fica guardado no histórico abaixo e este campo é liberado para a sessão seguinte.</p>
+  </div>
+  <h2>Planejamentos anteriores</h2>
+  <div id="planos-anteriores">${S.planosAnteriores.length ? S.planosAnteriores.map(pl => `<div class="versao">
+      <div class="quando">${pl.numero ? 'Sessão nº ' + pl.numero + ' · ' : ''}${dataHoraBR(pl.guardado_em)}</div>
+      <div class="texto">${esc(pl.texto)}</div></div>`).join('') : '<p class="muted">Nenhum planejamento anterior ainda.</p>'}</div>`;
+}
+
+/* ---------- Login ---------- */
+function telaLogin(){
+  const m = S.modoLogin;
+  const msg = S.msgLogin ? `<div class="msg ${S.msgLogin.tipo}">${esc(S.msgLogin.texto)}</div>` : '';
+  let corpo = '';
+  if (m === 'entrar') corpo = `
+    <h2>Entrar</h2>
+    <form id="form-login">
+      <div class="campo"><label for="email">E-mail</label><input type="email" id="email" autocomplete="username" required></div>
+      <div class="campo"><label for="senha">Senha</label><input type="password" id="senha" autocomplete="current-password" required></div>
+      <button class="btn largo" type="submit">Entrar</button>
+    </form>
+    <div style="text-align:center;margin-top:.8rem">
+      <button class="link" data-modo="esqueci">Esqueci minha senha</button><br>
+      <button class="link" data-modo="criar">Primeiro acesso? Criar minha conta</button>
+    </div>`;
+  if (m === 'criar') corpo = `
+    <h2>Criar conta (primeiro acesso)</h2>
+    <p class="muted">Só é possível criar <strong>uma</strong> conta neste sistema: a sua. Depois disso o cadastro fica fechado.</p>
+    <form id="form-criar">
+      <div class="campo"><label for="email">E-mail</label><input type="email" id="email" autocomplete="username" required></div>
+      <div class="campo"><label for="senha">Crie uma senha <span class="dica">(mínimo 8 caracteres)</span></label><input type="password" id="senha" autocomplete="new-password" minlength="8" required></div>
+      <div class="campo"><label for="senha2">Repita a senha</label><input type="password" id="senha2" autocomplete="new-password" minlength="8" required></div>
+      <button class="btn largo" type="submit">Criar conta</button>
+    </form>
+    <div style="text-align:center;margin-top:.8rem"><button class="link" data-modo="entrar">Já tenho conta — entrar</button></div>`;
+  if (m === 'esqueci') corpo = `
+    <h2>Recuperar senha</h2>
+    <p class="muted">Enviaremos um link para o seu e-mail para criar uma nova senha.</p>
+    <form id="form-esqueci">
+      <div class="campo"><label for="email">E-mail</label><input type="email" id="email" required></div>
+      <button class="btn largo" type="submit">Enviar link</button>
+    </form>
+    <div style="text-align:center;margin-top:.8rem"><button class="link" data-modo="entrar">Voltar</button></div>`;
+  if (m === 'novaSenha') corpo = `
+    <h2>Criar nova senha</h2>
+    <form id="form-nova-senha">
+      <div class="campo"><label for="senha">Nova senha <span class="dica">(mínimo 8 caracteres)</span></label><input type="password" id="senha" minlength="8" autocomplete="new-password" required></div>
+      <button class="btn largo" type="submit">Salvar nova senha</button>
+    </form>`;
+  return `<div class="login"><h1>🌿 Meu Consultório</h1>
+    <p class="muted" style="text-align:center">Prontuário psicológico — acesso protegido</p>
+    <div class="card">${msg}${corpo}</div>
+    <p class="rodape">Dados sigilosos de saúde, protegidos por senha (LGPD).</p></div>`;
+}
+
+function ligarLogin(){
+  document.querySelectorAll('[data-modo]').forEach(b => b.onclick = () => { S.modoLogin = b.dataset.modo; S.msgLogin = null; render(); });
+  const f1 = $('#form-login');
+  if (f1) f1.onsubmit = async (ev) => {
+    ev.preventDefault(); travar(f1);
+    const { error } = await sb.auth.signInWithPassword({ email: $('#email').value.trim(), password: $('#senha').value });
+    if (error) { S.msgLogin = { tipo:'erro', texto: /confirm/i.test(error.message) ? 'Seu e-mail ainda não foi confirmado. Abra o link enviado para o seu e-mail.' : 'E-mail ou senha incorretos.' }; render(); }
+  };
+  const f2 = $('#form-criar');
+  if (f2) f2.onsubmit = async (ev) => {
+    ev.preventDefault();
+    if ($('#senha').value !== $('#senha2').value) { S.msgLogin = { tipo:'erro', texto:'As senhas não são iguais.' }; render(); return; }
+    travar(f2);
+    const { data, error } = await sb.auth.signUp({ email: $('#email').value.trim(), password: $('#senha').value,
+      options: { emailRedirectTo: location.origin + location.pathname } });
+    if (error) {
+      S.msgLogin = { tipo:'erro', texto: /database|fechado|saving new user/i.test(error.message)
+        ? 'Este consultório já tem uma conta cadastrada. Use “Entrar”.'
+        : /password/i.test(error.message) ? 'Escolha uma senha mais forte (mínimo 8 caracteres).' : 'Não foi possível criar a conta: ' + error.message };
+      render(); return;
+    }
+    if (!data.session) { S.modoLogin = 'entrar'; S.msgLogin = { tipo:'ok', texto:'Conta criada! Abra o e-mail que enviamos e clique no link de confirmação. Depois, entre com seu e-mail e senha.' }; render(); }
+  };
+  const f3 = $('#form-esqueci');
+  if (f3) f3.onsubmit = async (ev) => {
+    ev.preventDefault(); travar(f3);
+    await sb.auth.resetPasswordForEmail($('#email').value.trim(), { redirectTo: location.origin + location.pathname });
+    S.modoLogin = 'entrar'; S.msgLogin = { tipo:'ok', texto:'Se o e-mail estiver cadastrado, você receberá um link em alguns minutos (veja também o spam). Se não chegar, peça ajuda a quem instalou o sistema: a senha pode ser trocada sem perder nenhum dado.' }; render();
+  };
+  const f4 = $('#form-nova-senha');
+  if (f4) f4.onsubmit = async (ev) => {
+    ev.preventDefault(); travar(f4);
+    const { error } = await sb.auth.updateUser({ password: $('#senha').value });
+    if (error) { S.msgLogin = { tipo:'erro', texto:'Não foi possível trocar a senha: ' + error.message }; render(); return; }
+    S.msgLogin = null; recuperandoSenha = false; history.replaceState(null, '', location.pathname); await entrarNoApp();
+  };
+}
+function travar(form){ form.querySelectorAll('button,input').forEach(el => el.disabled = true); }
+
+/* ---------- Eventos da tela principal ---------- */
+function ligarTela(){
+  const app = $('#app');
+  app.onclick = async (ev) => {
+    const b = ev.target.closest('button'); if (!b) { if (S.menuAberto) { S.menuAberto = false; render(); } return; }
+    const d = b.dataset;
+    if (d.acao !== 'menu' && S.menuAberto && !b.closest('.menu')) { S.menuAberto = false; render(); }
+    if (d.acao === 'menu') { S.menuAberto = !S.menuAberto; render(); return; }
+    if (d.acao === 'backup') { S.menuAberto = false; render(); fazerBackup(); return; }
+    if (d.acao === 'restaurar-backup') { S.menuAberto = false; render(); escolherBackup(); return; }
+    if (d.acao === 'trocar-senha') { S.menuAberto = false; trocarSenha(); return; }
+    if (d.acao === 'sair') { S.menuAberto = false; await salvarAgora();
+      if (temPendencias() && !(await confirmar('Ainda há alterações que não chegaram ao banco (sem internet?). Se sair agora, elas ficam guardadas neste aparelho e serão enviadas quando você entrar de novo. Sair mesmo assim?', 'Sair', 'Ficar'))) return;
+      await sb.auth.signOut(); return; }
+    if (d.lista) { S.listaAba = d.lista; render(); return; }
+    if (d.abrir) { abrirPaciente(d.abrir); return; }
+    if (d.acao === 'novo-paciente') { novoPaciente(); return; }
+    if (d.acao === 'voltar') { await salvarAgora(); S.tela = 'lista'; S.atual = null; S.novaEv = null; await carregarPacientes(); render(); window.scrollTo(0,0); return; }
+    if (d.aba) { await salvarAgora(); S.abaPaciente = d.aba; S.editando = null;
+      if (d.aba === 'proxima') await carregarPlanos();
+      if (d.aba === 'evolucoes') await carregarEvolucoes();
+      render(); return; }
+    if (d.arquivar) { arquivar(d.arquivar, true); return; }
+    if (d.restaurar) { arquivar(d.restaurar, false); return; }
+    if (d.acao === 'nova-evolucao') { novaEvolucao(); return; }
+    if (d.acao === 'concluir-nova') { await salvarAgora(); S.novaEv = null; await carregarEvolucoes(); render(); return; }
+    if (d.editar) { await salvarAgora(); S.editando = d.editar; render(); const t = $('#ed-' + d.editar); if (t) t.focus(); return; }
+    if (d.acao === 'fim-edicao') { await salvarAgora(); S.editando = null; await carregarEvolucoes(); render(); return; }
+    if (d.versoes) { await verVersoes(d.versoes); return; }
+    if (d.acao === 'limpar-filtro') { S.filtroData = ''; render(); return; }
+  };
+
+  app.oninput = (ev) => {
+    const t = ev.target;
+    if (t.id === 'busca') { S.busca = t.value; const pos = t.selectionStart; render(); const b = $('#busca'); b.focus(); try { b.setSelectionRange(pos,pos); } catch {} return; }
+    if (t.dataset.dado) {
+      const k = t.dataset.dado, m = t.dataset.mascara;
+      if (m === 'cpf') t.value = mascaraCPF(t.value);
+      if (m === 'tel') t.value = mascaraTel(t.value);
+      if (m === 'valor') t.value = mascaraValor(t.value);
+      const p = S.atual;
+      if (k === 'nome') { p.nome = t.value; $('#titulo-nome').textContent = t.value || 'Novo paciente';
+        agendarSalvar({ tabela:'pacientes', id:p.id, novo:true, campos:{ nome: p.nome } }); }
+      else { p.dados = { ...(p.dados||{}), [k]: t.value };
+        agendarSalvar({ tabela:'pacientes', id:p.id, novo:true, campos:{ dados: p.dados } }); }
+      if (k === 'nascimento') {
+        const i = idade(t.value);
+        $('#idade').innerHTML = i !== null ? `<span class="idade">${i} anos</span>` : '';
+        $('#aviso-menor').textContent = i !== null && i < 18 ? '⚠ Paciente menor de idade: preencha o responsável legal.' : '';
+      }
+      return;
+    }
+    if (t.dataset.anamnese) {
+      const p = S.atual; p.anamnese = { ...(p.anamnese||{}), [t.dataset.anamnese]: t.value };
+      agendarSalvar({ tabela:'pacientes', id:p.id, novo:true, campos:{ anamnese: p.anamnese } }); return;
+    }
+    if (t.id === 'planejamento') {
+      S.atual.planejamento = t.value;
+      agendarSalvar({ tabela:'pacientes', id:S.atual.id, novo:true, campos:{ planejamento: t.value } }); return;
+    }
+    if (t.id === 'nova-texto' || t.id === 'nova-data') {
+      const n = S.novaEv;
+      if (t.id === 'nova-texto') n.texto = t.value; else n.data = t.value || hojeISO();
+      // Só cria a evolução no banco quando houver algo escrito
+      if (n.texto.trim() || criados.has(n.id) || fila['evolucoes:' + n.id])
+        agendarSalvar({ tabela:'evolucoes', id:n.id, novo:true, campos:{ paciente_id: S.atual.id, data: n.data, texto: n.texto } });
+      return;
+    }
+    if (t.dataset.edTexto) {
+      const e = S.evolucoes.find(x => x.id === t.dataset.edTexto); e.texto = t.value;
+      agendarSalvar({ tabela:'evolucoes', id:e.id, campos:{ texto: e.texto } }); return;
+    }
+    if (t.dataset.edData) {
+      const e = S.evolucoes.find(x => x.id === t.dataset.edData); if (!t.value) return; e.data = t.value;
+      agendarSalvar({ tabela:'evolucoes', id:e.id, campos:{ data: e.data } }); return;
+    }
+    if (t.id === 'filtro-data') { S.filtroData = t.value; render(); return; }
+  };
+}
+
+/* ---------- Ações ---------- */
+function novoPaciente(){
+  const id = uuid();
+  S.atual = { id, nome:'', dados:{ inicio: hojeISO() }, anamnese:{}, planejamento:'', arquivado:false };
+  S.abaPaciente = 'dados'; S.evolucoes = []; S.planosAnteriores = []; S.novaEv = null; S.editando = null; S.versoes = {};
+  S.tela = 'paciente';
+  render(); window.scrollTo(0,0);
+  const n = $('#f-nome'); if (n) n.focus();
+}
+
+async function arquivar(id, arquivar){
+  if (arquivar) {
+    const nome = (S.atual && S.atual.id === id ? S.atual.nome : S.pacientes.find(p=>p.id===id)?.nome) || 'este paciente';
+    const ok = await confirmar(`Arquivar ${nome}?\n\nO paciente sai da lista principal e vai para “Arquivados”. Nenhum dado é apagado e você pode restaurar quando quiser.`, 'Arquivar', 'Cancelar');
+    if (!ok) return;
+  }
+  await salvarAgora();
+  if (!criados.has(id)) {
+    // paciente novo ainda sem nome salvo: cria antes de arquivar
+    agendarSalvar({ tabela:'pacientes', id, novo:true, campos:{ nome: S.atual?.nome || '' } });
+    await salvarAgora();
+  }
+  agendarSalvar({ tabela:'pacientes', id, campos:{ arquivado: arquivar } });
+  await salvarAgora();
+  if (temPendencias()) { alerta('Sem conexão no momento. A alteração será feita assim que a internet voltar.'); }
+  await carregarPacientes();
+  if (arquivar) { S.tela = 'lista'; S.atual = null; S.listaAba = 'ativos'; toast('Paciente arquivado. Ele está na aba “Arquivados”.'); }
+  else { if (S.atual && S.atual.id === id) { S.atual.arquivado = false; S.atual.arquivado_em = null; } toast('Paciente restaurado para a lista principal.'); }
+  render();
+}
+
+async function novaEvolucao(){
+  await salvarAgora();
+  // Recarrega o paciente para ter o planejamento mais recente
+  const { data } = await sb.from('pacientes').select('planejamento').eq('id', S.atual.id).maybeSingle();
+  if (data) S.atual.planejamento = data.planejamento;
+  S.filtroData = '';
+  S.novaEv = { id: uuid(), data: hojeISO(), texto: '', planoMostrado: (S.atual.planejamento || '').trim() };
+  render();
+  const t = $('#nova-texto'); if (t) { t.focus(); t.scrollIntoView({ behavior:'smooth', block:'center' }); }
+}
+
+async function verVersoes(id){
+  if (S.versoes[id]) { delete S.versoes[id]; render(); return; }
+  const { data, error } = await sb.from('evolucoes_historico').select('*').eq('evolucao_id', id).order('versao_de', { ascending:false });
+  if (error) { alerta('Não foi possível carregar as versões.'); return; }
+  S.versoes[id] = data; render();
+}
+
+async function carregarPlanos(){
+  const { data } = await sb.from('planejamentos_historico').select('*').eq('paciente_id', S.atual.id).order('guardado_em', { ascending:false });
+  const nums = Object.fromEntries(S.evolucoes.map(e => [e.id, e.numero]));
+  S.planosAnteriores = (data || []).map(p => ({ ...p, numero: nums[p.evolucao_id] }));
+}
+
+async function trocarSenha(){
+  render();
+  const nova = await pedirTexto('Digite a nova senha (mínimo 8 caracteres):', 'password');
+  if (!nova) return;
+  if (nova.length < 8) { alerta('A senha precisa ter pelo menos 8 caracteres.'); return; }
+  const { error } = await sb.auth.updateUser({ password: nova });
+  if (error) alerta('Não foi possível trocar a senha: ' + error.message); else toast('Senha alterada com sucesso.');
+}
+
+/* ============================== BACKUP ============================== */
+const TABELAS_BACKUP = ['pacientes','evolucoes','evolucoes_historico','pacientes_historico','planejamentos_historico'];
+
+async function fazerBackup(){
+  await salvarAgora();
+  toast('Preparando backup…');
+  try {
+    const tabelas = {};
+    for (const t of TABELAS_BACKUP) tabelas[t] = await buscarTudo(t);
+    const conteudo = { aplicativo: 'Meu Consultório', formato: 1, gerado_em: new Date().toISOString(), tabelas };
+    const blob = new Blob([JSON.stringify(conteudo, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    const agora = new Date();
+    a.href = URL.createObjectURL(blob);
+    a.download = `backup-consultorio-${hojeISO()}-${String(agora.getHours()).padStart(2,'0')}h${String(agora.getMinutes()).padStart(2,'0')}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    localStorage.setItem('consultorio_ultimo_backup', new Date().toISOString());
+    alerta(`Backup baixado com sucesso!\n\n${tabelas.pacientes.length} paciente(s) e ${tabelas.evolucoes.length} evolução(ões).\n\nGuarde este arquivo em local seguro (pendrive, Google Drive pessoal com senha etc.). Ele contém dados sigilosos.`);
+    render();
+  } catch (e) {
+    console.error(e); alerta('Não foi possível gerar o backup. Verifique a internet e tente novamente.');
+  }
+}
+
+function escolherBackup(){
+  const inp = document.createElement('input');
+  inp.type = 'file';
+  inp.onchange = async () => {
+    const arq = inp.files[0]; if (!arq) return;
+    let dados;
+    try { dados = JSON.parse(await arq.text()); } catch { alerta('Este arquivo não é um backup válido.'); return; }
+    if (!dados || !dados.tabelas || !Array.isArray(dados.tabelas.pacientes)) { alerta('Este arquivo não é um backup do Meu Consultório.'); return; }
+    const np = dados.tabelas.pacientes.length, ne = (dados.tabelas.evolucoes||[]).length;
+    const ok = await confirmar(`Restaurar backup de ${dataHoraBR(dados.gerado_em)}?\n\nEle contém ${np} paciente(s) e ${ne} evolução(ões).\n\nTudo o que estiver no backup e não existir mais no sistema será trazido de volta. Nada do que já existe hoje será apagado ou substituído.`, 'Restaurar', 'Cancelar');
+    if (!ok) return;
+    await restaurarBackup(dados);
+  };
+  inp.click();
+}
+
+async function restaurarBackup(dados){
+  toast('Restaurando…');
+  const resumo = {};
+  try {
+    for (const t of TABELAS_BACKUP) {
+      const linhas = (dados.tabelas[t] || []).map(l => { const c = { ...l }; delete c.owner_id; return c; });
+      let novos = 0;
+      for (let i = 0; i < linhas.length; i += 200) {
+        const lote = linhas.slice(i, i + 200);
+        const { data, error } = await sb.from(t).upsert(lote, { onConflict: 'id', ignoreDuplicates: true }).select('id');
+        if (error) throw error;
+        novos += (data || []).length;
+      }
+      resumo[t] = novos;
+    }
+    await carregarPacientes();
+    if (S.atual) { await abrirPaciente(S.atual.id, S.abaPaciente); } else render();
+    alerta(`Backup restaurado!\n\nRegistros trazidos de volta:\n• Pacientes: ${resumo.pacientes}\n• Evoluções: ${resumo.evolucoes}\n• Versões anteriores e planejamentos: ${resumo.evolucoes_historico + resumo.pacientes_historico + resumo.planejamentos_historico}\n\n(Registros que já existiam foram mantidos como estão.)`);
+  } catch (e) {
+    console.error(e);
+    alerta('A restauração não pôde ser concluída: ' + (e.message || e) + '\n\nNada foi apagado. Você pode tentar novamente.');
+  }
+}
+
+/* ============================== diálogos ============================== */
+function dialogo(html){
+  return new Promise(res => {
+    const f = document.createElement('div'); f.className = 'fundo';
+    f.innerHTML = `<div class="dialogo" role="dialog" aria-modal="true">${html}</div>`;
+    document.body.appendChild(f);
+    const fechar = (v) => { f.remove(); res(v); };
+    f.querySelectorAll('[data-res]').forEach(b => b.onclick = () => fechar(b.dataset.res === 'input' ? f.querySelector('input').value : b.dataset.res === 'sim'));
+    const inp = f.querySelector('input'); if (inp) { inp.focus(); inp.onkeydown = e => { if (e.key === 'Enter') fechar(inp.value); }; }
+    else f.querySelector('[data-res]').focus();
+  });
+}
+const txt = (s) => esc(s).replace(/\n/g, '<br>');
+const confirmar = (msg, sim = 'Sim', nao = 'Cancelar') => dialogo(`<p>${txt(msg)}</p><div class="linha-btns" style="justify-content:flex-end">
+  <button class="btn sec" data-res="nao">${esc(nao)}</button><button class="btn" data-res="sim">${esc(sim)}</button></div>`);
+const alerta = (msg) => dialogo(`<p>${txt(msg)}</p><div class="linha-btns" style="justify-content:flex-end"><button class="btn" data-res="sim">OK</button></div>`);
+const pedirTexto = (msg, tipo = 'text') => dialogo(`<p>${txt(msg)}</p><div class="campo"><input type="${tipo}"></div>
+  <div class="linha-btns" style="justify-content:flex-end"><button class="btn sec" data-res="nao">Cancelar</button><button class="btn" data-res="input">OK</button></div>`)
+  .then(v => typeof v === 'string' ? v : null);
+function toast(msg){
+  const t = document.createElement('div');
+  t.style.cssText = 'position:fixed;left:50%;bottom:1.5rem;transform:translateX(-50%);background:#22302e;color:#fff;padding:.85rem 1.2rem;border-radius:12px;z-index:60;max-width:90vw;box-shadow:0 8px 24px rgba(0,0,0,.25)';
+  t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 3500);
+}
+
+/* ============================== início ============================== */
+async function entrarNoApp(){
+  S.tela = 'carregando'; render();
+  await carregarPacientes();
+  S.tela = 'lista'; S.msgLogin = null; render();
+  if (temPendencias()) salvarAgora();   // envia o que ficou pendente de uma vez anterior
+}
+
+let recuperandoSenha = /type=recovery/.test(location.hash);
+sb.auth.onAuthStateChange((evento, sessao) => {
+  if (evento === 'PASSWORD_RECOVERY') { recuperandoSenha = true; S.usuario = sessao.user; S.tela = 'login'; S.modoLogin = 'novaSenha'; render(); return; }
+  const antes = S.usuario?.id;
+  S.usuario = sessao?.user || null;
+  if (!S.usuario) { S.tela = 'login'; if (S.modoLogin === 'novaSenha') S.modoLogin = 'entrar'; S.pacientes = []; S.atual = null; render(); return; }
+  if (recuperandoSenha) return;
+  if (antes !== S.usuario.id) setTimeout(entrarNoApp, 0);
+});
+render();
+</script>
+</body>
+</html>
