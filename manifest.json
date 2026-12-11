@@ -1,10 +1,10 @@
 {
-  "name": "Dra. Amanda Polycarpo – Psicóloga",
-  "short_name": "Dra. Amanda",
+  "name": "Amanda Alves Polycarpo – Psicóloga",
+  "short_name": "Amanda Polycarpo",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#fbf6f5",
-  "theme_color": "#a8476b",
+  "background_color": "#f6eee6",
+  "theme_color": "#efe3d9",
   "lang": "pt-BR",
   "icons": [
     { "src": "icone-180.png", "sizes": "180x180", "type": "image/png" },

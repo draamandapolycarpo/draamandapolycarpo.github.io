@@ -4,21 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#a8476b">
+<meta name="theme-color" content="#efe3d9">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Dra. Amanda">
+<meta name="apple-mobile-web-app-title" content="Amanda Polycarpo">
 <meta name="format-detection" content="telephone=no">
 <link rel="apple-touch-icon" href="icone-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="icon" type="image/png" href="icone-180.png">
 <link rel="manifest" href="manifest.json">
-<title>Dra. Amanda Polycarpo – Psicóloga</title>
+<title>Amanda Alves Polycarpo – Psicóloga</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <style>
   :root{
-    --bg:#fbf6f5; --card:#ffffff; --ink:#2e2328; --muted:#6b5a61; --line:#e8d9dd;
-    --pri:#a8476b; --pri-dark:#8a3557; --pri-soft:#f8e7ed;
+    --bg:#f6eee6; --card:#fffdfb; --ink:#3d2b28; --muted:#75605b; --line:#e7d8cf;
+    --pri:#7d5650; --pri-dark:#5f3f3a; --pri-soft:#f4e3df; --rosa:#e8c4bd;
     --warn:#a4512a; --warn-soft:#fbeee6; --ok:#2e7d4f; --ok-soft:#e5f3ea;
     --plan:#fff6d9; --plan-line:#e7c766;
     --r:14px;
@@ -28,24 +31,25 @@
   body{margin:0;background:var(--bg);color:var(--ink);
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
     line-height:1.5;-webkit-text-size-adjust:100%}
-  h1,h2,h3{line-height:1.25;margin:0 0 .5rem}
+  h1,h2,h3{line-height:1.2;margin:0 0 .5rem;font-family:'Cormorant Garamond',Georgia,'Times New Roman',serif;font-weight:700;letter-spacing:.005em}
+  h1{font-size:1.75rem} h2{font-size:1.45rem}
   h1{font-size:1.5rem} h2{font-size:1.3rem} h3{font-size:1.1rem}
   button,input,select,textarea{font:inherit;color:inherit}
   .wrap{max-width:900px;margin:0 auto;padding:1rem max(1rem,env(safe-area-inset-right)) calc(6rem + env(safe-area-inset-bottom)) max(1rem,env(safe-area-inset-left))}
 
   /* Topo */
-  header.top{position:sticky;top:0;z-index:20;background:linear-gradient(135deg,#b5537a,#93395d);color:#fff;
+  header.top{position:sticky;top:0;z-index:20;background:#efe3d9;color:var(--pri-dark);border-bottom:1px solid var(--rosa);
     box-shadow:0 2px 8px rgba(0,0,0,.12)}
   header.top{padding-top:env(safe-area-inset-top)}
   header.top .in{max-width:900px;margin:0 auto;padding:.6rem max(1rem,env(safe-area-inset-right)) .6rem max(1rem,env(safe-area-inset-left));display:flex;align-items:center;gap:.5rem;flex-wrap:nowrap}
   header.top .marca{font-weight:700;font-size:1.15rem;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  @media (max-width:480px){header.top .marca{font-size:1rem} header.top .logo-svg{display:none} .so-largo{display:none} #status{font-size:.85rem;padding:.25rem .55rem} .btn-topo{padding:.4rem .6rem}}
-  #status{font-size:.95rem;padding:.3rem .7rem;border-radius:999px;background:rgba(255,255,255,.18);white-space:nowrap}
+  @media (max-width:480px){header.top .marca .nome-logo{font-size:1.1rem} header.top .marca{gap:.4rem} header.top .in{gap:.4rem} .btn-topo[data-acao=menu]{font-size:1.25rem;padding:.3rem .75rem} header.top .logo-img{width:34px;height:34px} .so-largo{display:none} #status{font-size:.85rem;padding:.25rem .55rem} .btn-topo{padding:.4rem .6rem}}
+  #status{font-size:.95rem;padding:.3rem .7rem;border-radius:999px;background:#fff;border:1px solid var(--rosa);color:var(--pri-dark);white-space:nowrap}
   #status.erro{background:#ffd9c7;color:#7a2f0c;font-weight:600}
-  #status.salvando{background:rgba(255,255,255,.3)}
-  .btn-topo{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.35);color:#fff;
+  #status.salvando{background:var(--pri-soft)}
+  .btn-topo{background:#fff;border:1px solid var(--rosa);color:var(--pri-dark);
     border-radius:10px;padding:.5rem .8rem;min-height:44px;cursor:pointer}
-  .btn-topo:hover{background:rgba(255,255,255,.25)}
+  .btn-topo:hover{background:var(--pri-soft)}
 
   /* Botões */
   .btn{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;
@@ -71,7 +75,7 @@
   input[type=date]::-webkit-date-and-time-value{text-align:left;min-height:1.4em}
   select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);
     background-position:calc(100% - 20px) 50%,calc(100% - 14px) 50%;background-size:6px 6px;background-repeat:no-repeat;padding-right:2.5rem}
-  button{-webkit-tap-highlight-color:rgba(168,71,107,.15);touch-action:manipulation}
+  button{-webkit-tap-highlight-color:rgba(125,86,80,.15);touch-action:manipulation}
   textarea{min-height:130px;resize:vertical}
   textarea.grande{min-height:320px}
   input:focus,select:focus,textarea:focus{outline:none;border-color:var(--pri);box-shadow:0 0 0 3px var(--pri-soft)}
@@ -107,7 +111,7 @@
   .plano .titulo{font-weight:700;margin-bottom:.3rem}
   .plano .texto{white-space:pre-wrap}
 
-  .resumo{display:flex;flex-wrap:wrap;gap:.4rem 1.6rem;align-items:baseline;background:var(--pri-soft);border-color:#ecc9d5}
+  .resumo{display:flex;flex-wrap:wrap;gap:.4rem 1.6rem;align-items:baseline;background:var(--pri-soft);border-color:var(--rosa)}
   .grande-num{font-size:1.6rem;font-weight:700;color:var(--pri-dark)}
   mark{background:#ffe58a;color:inherit;border-radius:3px;padding:0 .1em}
   .pag{border-radius:12px;padding:.75rem .9rem;margin-top:.8rem}
@@ -131,7 +135,7 @@
   .evo .num{font-weight:700;font-size:1.05rem}
   .evo .texto{white-space:pre-wrap;word-wrap:break-word}
   .evo .meta{font-size:.85rem;color:var(--muted);margin-top:.6rem}
-  .evo.nova{border:2px solid var(--pri);box-shadow:0 4px 14px rgba(168,71,107,.14)}
+  .evo.nova{border:2px solid var(--pri);box-shadow:0 4px 14px rgba(125,86,80,.14)}
   .versao{border-left:4px solid var(--line);padding:.4rem .8rem;margin:.6rem 0;background:#faf9f6;border-radius:0 8px 8px 0}
   .versao .quando{font-size:.85rem;color:var(--muted);font-weight:600}
   .versao .texto{white-space:pre-wrap}
@@ -144,13 +148,14 @@
   .msg{border-radius:10px;padding:.75rem 1rem;margin-bottom:1rem}
   .msg.erro{background:var(--warn-soft);color:#7a2f0c;border:1px solid #efc7b1}
   .msg.ok{background:var(--ok-soft);color:#1f5a37;border:1px solid #b9dcc6}
-  .logo-svg{flex:0 0 auto;display:block}
   .marca{display:flex;align-items:center;gap:.55rem}
-  .marca .nome-logo{font-family:Georgia,"Times New Roman",serif;font-weight:600;letter-spacing:.01em;overflow:hidden;text-overflow:ellipsis}
+  .marca .nome-logo{font-family:'Cormorant Garamond',Georgia,serif;font-weight:700;font-size:1.3rem;letter-spacing:.01em;overflow:hidden;text-overflow:ellipsis}
+  .logo-img{width:46px;height:46px;border-radius:50%;object-fit:cover;flex:0 0 auto;border:1px solid var(--rosa);background:#f6eee3}
+  .login .logo-completo{width:min(300px,78vw);height:auto;display:block;margin:0 auto;border-radius:18px}
   .login .topo-logo{display:flex;flex-direction:column;align-items:center;gap:.6rem;margin-bottom:.4rem}
   .login .topo-logo h1{font-family:Georgia,"Times New Roman",serif;font-weight:600;color:var(--pri-dark);margin:0;text-align:center;font-size:1.7rem}
   .login .topo-logo .sub{color:var(--muted);letter-spacing:.18em;text-transform:uppercase;font-size:.8rem}
-  @media (max-width:360px){header.top .marca{font-size:.9rem} #status{padding:.2rem .45rem} .btn-topo{padding:.35rem .5rem}}
+  @media (max-width:374px){header.top .marca .nome-logo{font-size:1.1rem} .so-medio{display:none} header.top .logo-img{width:30px;height:30px} #status{padding:.2rem .45rem} .btn-topo{padding:.35rem .5rem}}
   .opcao{display:flex;gap:.7rem;align-items:flex-start;border:2px solid var(--line);border-radius:12px;padding:.8rem;margin-bottom:.6rem;cursor:pointer;font-weight:400}
   .opcao input{width:24px;height:24px;margin-top:.15rem;flex:0 0 24px;-webkit-appearance:radio;appearance:auto;min-height:0}
   .opcao:has(input:checked){border-color:var(--pri);background:var(--pri-soft)}
@@ -284,17 +289,6 @@ function clienteDemo(){
 const sb = MODO_DEMO ? clienteDemo() : supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
 });
-
-/* ============================== logo ============================== */
-function logo(tam = 40, claro = false){
-  const id = 'g' + Math.random().toString(36).slice(2, 7);
-  return `<svg class="logo-svg" width="${tam}" height="${tam}" viewBox="0 0 64 64" aria-hidden="true">
-    <defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3b6c9"/><stop offset="1" stop-color="#c2577e"/></linearGradient></defs>
-    <circle cx="32" cy="32" r="30" fill="${claro ? '#fff' : `url(#${id})`}" ${claro ? 'fill-opacity=".18"' : ''}/>
-    <circle cx="32" cy="32" r="26.5" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.2"/>
-    <text x="32" y="44" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-size="34" fill="#fff">Ψ</text>
-  </svg>`;
-}
 
 /* ============================== utilidades ============================== */
 const $ = (s, el = document) => el.querySelector(s);
@@ -550,9 +544,9 @@ function topo(){
   const ult = localStorage.getItem('consultorio_ultimo_backup');
   const dias = ult ? Math.floor((Date.now() - new Date(ult)) / 86400000) : null;
   return `<header class="top"><div class="in" style="position:relative">
-    <div class="marca">${logo(34, true)}<span class="nome-logo">Dra. Amanda<span class="so-largo"> Polycarpo</span></span></div>
+    <div class="marca"><img class="logo-img" src="logo-simbolo.png" alt=""><span class="nome-logo">Amanda <span class="so-largo">Alves </span><span class="so-medio">Polycarpo</span></span></div>
     ${S.papel === 'admin' ? '<span class="btn-topo" style="cursor:default;border:none">Admin<span class="so-largo">istrador</span></span>' : '<span id="status">✓ Salvo</span>'}
-    <button class="btn-topo" data-acao="menu" aria-haspopup="true">☰ Menu</button>
+    <button class="btn-topo" data-acao="menu" aria-haspopup="true" aria-label="Menu">☰<span class="so-largo"> Menu</span></button>
     ${S.menuAberto && S.papel === 'admin' ? `<div class="menu" role="menu">
       <button data-acao="trocar-senha">🔑 Trocar minha senha</button>
       <button data-acao="sair">🚪 Sair</button></div>` : ''}
@@ -1038,8 +1032,7 @@ function telaLogin(){
       <div class="campo"><label for="senha">Nova senha <span class="dica">(mínimo 8 caracteres)</span></label><input type="password" id="senha" minlength="8" autocomplete="new-password" required></div>
       <button class="btn largo" type="submit">Salvar nova senha</button>
     </form>`;
-  return `<div class="login"><div class="topo-logo">${logo(88)}
-      <h1>Dra. Amanda Polycarpo</h1><div class="sub">Psicóloga</div></div>
+  return `<div class="login"><div class="topo-logo"><img class="logo-completo" src="logo.jpg" alt="Amanda Alves Polycarpo — Psicóloga"></div>
     <p class="muted" style="text-align:center;margin-top:.2rem">Prontuário — acesso protegido</p>
     <div class="card">${msg}${corpo}</div>
     <p class="rodape">Dados sigilosos de saúde, protegidos por senha (LGPD).</p></div>`;
@@ -1268,7 +1261,7 @@ async function fazerBackup(){
   try {
     const tabelas = {};
     for (const t of TABELAS_BACKUP) tabelas[t] = await buscarTudo(t);
-    const conteudo = { aplicativo: 'Dra. Amanda Polycarpo – Prontuário', formato: 1, gerado_em: new Date().toISOString(), tabelas };
+    const conteudo = { aplicativo: 'Amanda Alves Polycarpo – Prontuário', formato: 1, gerado_em: new Date().toISOString(), tabelas };
     const blob = new Blob([JSON.stringify(conteudo, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     const agora = new Date();
@@ -1291,7 +1284,7 @@ function escolherBackup(){
     const arq = inp.files[0]; if (!arq) return;
     let dados;
     try { dados = JSON.parse(await arq.text()); } catch { alerta('Este arquivo não é um backup válido.'); return; }
-    if (!dados || !dados.tabelas || !Array.isArray(dados.tabelas.pacientes)) { alerta('Este arquivo não é um backup do prontuário da Dra. Amanda Polycarpo.'); return; }
+    if (!dados || !dados.tabelas || !Array.isArray(dados.tabelas.pacientes)) { alerta('Este arquivo não é um backup do prontuário de Amanda Alves Polycarpo.'); return; }
     const np = dados.tabelas.pacientes.length, ne = (dados.tabelas.evolucoes||[]).length;
     const ok = await confirmar(`Restaurar backup de ${dataHoraBR(dados.gerado_em)}?\n\nEle contém ${np} paciente(s) e ${ne} evolução(ões).\n\nTudo o que estiver no backup e não existir mais no sistema será trazido de volta. Nada do que já existe hoje será apagado ou substituído.`, 'Restaurar', 'Cancelar');
     if (!ok) return;
