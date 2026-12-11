@@ -163,7 +163,100 @@ const SUPABASE_URL = 'https://tphknpuexcvkgoknxrlr.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_AFebLSZlQG8_jPOso9KptA_qseIZOJg';
 const MINUTOS_INATIVIDADE = 30;
 
-const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+/* ============================================================
+   MODO DEMONSTRAÇÃO: banco de mentira só na memória do navegador.
+   Nada é enviado ao banco real e tudo some ao fechar a página.
+   ============================================================ */
+const MODO_DEMO = sessionStorage.getItem('consultorio_demo') === '1';
+function clienteDemo(){
+  const agora = () => new Date().toISOString();
+  const atras = (dias) => new Date(Date.now() - dias * 86400000).toISOString();
+  const dataAtras = (dias) => atras(dias).slice(0, 10);
+  const uid = 'demo-psicologa';
+  const p1 = 'demo-p1', p2 = 'demo-p2', p3 = 'demo-p3';
+  const db = {
+    perfis: [{ user_id: uid, papel: 'psicologa' }],
+    pacientes: [
+      { id:p1, owner_id:uid, nome:'Maria Exemplo da Silva', arquivado:false, arquivado_em:null, criado_em:atras(60), atualizado_em:atras(20),
+        dados:{ nascimento:'1990-03-15', cpf:'000.000.000-00', telefone:'(11) 90000-0000', email:'maria@exemplo.com', profissao:'Professora', estado_civil:'Casado(a)', inicio:dataAtras(60), valor:'R$ 150,00', emergencia_nome:'João (marido)', emergencia_tel:'(11) 90000-0001' },
+        anamnese:{ queixa:'Ansiedade intensa antes de dar aulas e dificuldade para dormir.', historico_queixa:'Sintomas começaram há cerca de 1 ano, após mudança de escola.', historico_familiar:'Mãe com histórico de depressão.', saude:'Sem medicações no momento.', acompanhamentos:'Nunca fez psicoterapia.', rotina:'Trabalha em dois turnos; pouco tempo de lazer.', expectativas:'Quer aprender a lidar com a ansiedade.' },
+        planejamento:'Retomar a técnica de respiração e conversar sobre a relação com a mãe.' },
+      { id:p2, owner_id:uid, nome:'Pedro Exemplo (14 anos)', arquivado:false, arquivado_em:null, criado_em:atras(30), atualizado_em:atras(7),
+        dados:{ nascimento:'2012-07-02', telefone:'(11) 90000-0002', responsavel:'Ana Exemplo (mãe)', inicio:dataAtras(30), valor:'R$ 130,00' },
+        anamnese:{ queixa:'Dificuldades de relacionamento na escola.' }, planejamento:'' },
+      { id:p3, owner_id:uid, nome:'Carlos Exemplo Arquivado', arquivado:true, arquivado_em:atras(90), criado_em:atras(200), atualizado_em:atras(90),
+        dados:{ nascimento:'1978-11-20' }, anamnese:{}, planejamento:'' },
+    ],
+    evolucoes: [], evolucoes_historico: [], pacientes_historico: [], planejamentos_historico: [],
+  };
+  const textos = [
+    'Primeira sessão. Paciente relata ansiedade antes das aulas, com taquicardia e insônia. Estabelecido contrato terapêutico.',
+    'Explorou situações que disparam a ansiedade. Falou sobre a cobrança da direção da escola.',
+    'Trouxe lembranças da infância e da relação com a mãe. Muito emocionada ao final.',
+    'Relata melhora no sono após praticar a respiração. Ansiedade ainda presente às segundas-feiras.',
+  ];
+  textos.forEach((t, i) => db.evolucoes.push({ id:'demo-e'+i, owner_id:uid, paciente_id:p1, numero:i+1, data:dataAtras(56 - i*14),
+    texto:t, planejamento_da_sessao: i === 3 ? 'Ensinar técnica de respiração diafragmática.' : '', criado_em:atras(56 - i*14), atualizado_em:atras(56 - i*14) }));
+  db.planejamentos_historico.push({ id:'demo-pl0', owner_id:uid, paciente_id:p1, evolucao_id:'demo-e3', texto:'Ensinar técnica de respiração diafragmática.', guardado_em:atras(14) });
+  db.evolucoes.push({ id:'demo-e9', owner_id:uid, paciente_id:p2, numero:1, data:dataAtras(7), texto:'Primeira sessão com o adolescente, acompanhado da mãe.', planejamento_da_sessao:'', criado_em:atras(7), atualizado_em:atras(7) });
+
+  const copia = (x) => x == null ? x : JSON.parse(JSON.stringify(x));
+  function tabela(t){
+    const st = { f:[], op:'select' };
+    const api = {
+      select(){ return api; }, order(){ return api; }, range(){ return api; },
+      eq(c, v){ st.f.push([c, v]); return api; },
+      insert(row){ st.op = 'insert'; st.row = row; return api; },
+      update(row){ st.op = 'update'; st.row = row; return api; },
+      upsert(rows){ st.op = 'upsert'; st.rows = rows; return api; },
+      single(){ st.um = true; return api; }, maybeSingle(){ st.um = true; return api; },
+      then(ok, erro){ return new Promise(r => setTimeout(r, 120)).then(executar).then(ok, erro); }
+    };
+    const casa = (r) => st.f.every(([c, v]) => r[c] === v);
+    function executar(){
+      const T = db[t];
+      if (st.op === 'insert') {
+        if (T.find(r => r.id === st.row.id)) return { error:{ code:'23505', message:'já existe' } };
+        const r = { owner_id:uid, criado_em:agora(), atualizado_em:agora(), ...copia(st.row) };
+        if (t === 'pacientes') Object.assign(r, { nome:r.nome ?? '', dados:r.dados ?? {}, anamnese:r.anamnese ?? {}, planejamento:r.planejamento ?? '', arquivado:false, arquivado_em:null });
+        if (t === 'evolucoes') {
+          r.numero = Math.max(0, ...T.filter(e => e.paciente_id === r.paciente_id).map(e => e.numero)) + 1;
+          const p = db.pacientes.find(x => x.id === r.paciente_id);
+          r.planejamento_da_sessao = (p.planejamento || '').trim() ? p.planejamento : '';
+          if (r.planejamento_da_sessao) { db.planejamentos_historico.push({ id:'pl'+Math.random(), owner_id:uid, paciente_id:p.id, evolucao_id:r.id, texto:p.planejamento, guardado_em:agora() }); p.planejamento = ''; }
+        }
+        T.push(r); return { data: copia(r) };
+      }
+      if (st.op === 'update') {
+        const r = T.find(casa); if (!r) return { error:{ message:'não encontrado' } };
+        const velho = Date.now() - new Date(r.atualizado_em) > 600000;
+        if (t === 'evolucoes' && velho && r.texto && (('texto' in st.row && st.row.texto !== r.texto) || ('data' in st.row && st.row.data !== r.data)))
+          db.evolucoes_historico.push({ id:'h'+Math.random(), owner_id:uid, evolucao_id:r.id, texto:r.texto, data:r.data, versao_de:r.atualizado_em, guardado_em:agora() });
+        if (t === 'pacientes' && st.row.arquivado === true && !r.arquivado) r.arquivado_em = agora();
+        if (t === 'pacientes' && st.row.arquivado === false) r.arquivado_em = null;
+        Object.assign(r, copia(st.row), { atualizado_em:agora() }); return { data: copia(r) };
+      }
+      if (st.op === 'upsert') { const novos = st.rows.filter(x => !T.find(r => r.id === x.id)).map(x => ({ owner_id:uid, ...copia(x) })); T.push(...novos); return { data: copia(novos) }; }
+      const linhas = T.filter(casa);
+      return { data: copia(st.um ? (linhas[0] || null) : linhas) };
+    }
+    return api;
+  }
+  let aviso;
+  const usuario = { id: uid, email: 'demonstracao@usuarios.invalid' };
+  return {
+    from: tabela,
+    rpc: async (f) => f === 'uso_armazenamento' ? { data: 3 } : { error:{ message:'Indisponível na demonstração.' } },
+    auth: {
+      onAuthStateChange(f){ aviso = f; setTimeout(() => aviso('SIGNED_IN', { user: usuario }), 0); },
+      async signOut(){ sessionStorage.removeItem('consultorio_demo'); location.reload(); return {}; },
+      async signInWithPassword(){ return {}; }, async signUp(){ return { data:{} }; },
+      async updateUser(){ return { error:{ message:'Na demonstração a senha não pode ser trocada.' } }; },
+    }
+  };
+}
+
+const sb = MODO_DEMO ? clienteDemo() : supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
 });
 
@@ -226,13 +319,13 @@ const S = {
    Ela só sai da fila depois que o banco confirma. Se a internet
    cair, o app continua tentando até conseguir.
    ============================================================ */
-const CHAVE_FILA = 'consultorio_fila_v1';
+const CHAVE_FILA = MODO_DEMO ? 'consultorio_fila_demo' : 'consultorio_fila_v1';
 let fila = {};
-try { fila = JSON.parse(localStorage.getItem(CHAVE_FILA) || '{}'); } catch { fila = {}; }
+try { fila = MODO_DEMO ? {} : JSON.parse(localStorage.getItem(CHAVE_FILA) || '{}'); } catch { fila = {}; }
 const criados = new Set();   // ids que já foram inseridos com sucesso
 let timerSalvar = null, salvando = false, ultimoSalvo = null, erroSalvar = false, timerRetry = null;
 
-function gravarFila(){ try { localStorage.setItem(CHAVE_FILA, JSON.stringify(fila)); } catch {} }
+function gravarFila(){ if (MODO_DEMO) return; try { localStorage.setItem(CHAVE_FILA, JSON.stringify(fila)); } catch {} }
 function temPendencias(){ return Object.keys(fila).length > 0; }
 
 function agendarSalvar({ tabela, id, novo = false, campos }){
@@ -388,7 +481,10 @@ function render(){
   const app = $('#app');
   if (S.tela === 'carregando') { app.innerHTML = '<div class="vazio" style="margin-top:20vh">Carregando…</div>'; return; }
   if (S.tela === 'login') { app.innerHTML = telaLogin(); ligarLogin(); return; }
-  app.innerHTML = topo() + '<div class="wrap">' + (S.tela === 'admin' ? telaAdmin() : S.tela === 'lista' ? telaLista() : telaPaciente()) +
+  app.innerHTML = (MODO_DEMO ? `<div style="background:#7a4b00;color:#fff;text-align:center;padding:.55rem 1rem;font-weight:600">
+      👀 DEMONSTRAÇÃO — pacientes fictícios, nada é salvo.
+      <button class="btn-topo" style="margin-left:.5rem;min-height:36px;padding:.25rem .7rem" data-acao="sair">Sair da demonstração</button></div>` : '') +
+    topo() + '<div class="wrap">' + (S.tela === 'admin' ? telaAdmin() : S.tela === 'lista' ? telaLista() : telaPaciente()) +
     '<p class="rodape">Dados sigilosos — uso exclusivo da psicóloga responsável (LGPD e Código de Ética do Psicólogo).</p></div>';
   mostrarStatus();
   ligarTela();
@@ -740,7 +836,10 @@ function telaLogin(){
     <div style="text-align:center;margin-top:.8rem">
       <button class="link" data-modo="esqueci">Esqueci minha senha</button><br>
       <button class="link" data-modo="criar">Primeiro acesso? Criar meu usuário</button>
-    </div>`;
+    </div>
+    <hr style="border:none;border-top:1px solid var(--line);margin:1rem 0">
+    <button class="btn sec largo" data-acao-demo="entrar">👀 Ver demonstração (pacientes fictícios)</button>
+    <p class="dica" style="text-align:center;margin:.4rem 0 0">Para conhecer o sistema. Nada é salvo e nenhum dado real aparece.</p>`;
   if (m === 'criar') corpo = `
     <h2>Criar usuário (primeiro acesso)</h2>
     <p class="muted">Este sistema tem só dois usuários: o da <strong>psicóloga</strong> e o do <strong>administrador</strong>. Depois que os dois forem criados, o cadastro fica fechado.</p>
@@ -774,6 +873,8 @@ function telaLogin(){
 }
 
 function ligarLogin(){
+  const bd = document.querySelector('[data-acao-demo]');
+  if (bd) bd.onclick = () => { sessionStorage.setItem('consultorio_demo', '1'); location.reload(); };
   document.querySelectorAll('[data-modo]').forEach(b => b.onclick = () => { S.modoLogin = b.dataset.modo; S.msgLogin = null; render(); });
   const u = $('#usuario');
   if (u) u.addEventListener('input', () => { if (!u.value.includes('@')) { const l = limparUsuario(u.value); if (l !== u.value) u.value = l; } });
@@ -989,7 +1090,7 @@ async function fazerBackup(){
     a.download = `backup-consultorio-${hojeISO()}-${String(agora.getHours()).padStart(2,'0')}h${String(agora.getMinutes()).padStart(2,'0')}.json`;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-    localStorage.setItem('consultorio_ultimo_backup', new Date().toISOString());
+    if (!MODO_DEMO) localStorage.setItem('consultorio_ultimo_backup', new Date().toISOString());
     alerta(`Backup baixado com sucesso!\n\n${tabelas.pacientes.length} paciente(s) e ${tabelas.evolucoes.length} evolução(ões).\n\nGuarde este arquivo em local seguro (pendrive, Google Drive pessoal com senha etc.). Ele contém dados sigilosos.`);
     render();
   } catch (e) {
