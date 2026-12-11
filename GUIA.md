@@ -25,6 +25,11 @@ O sistema aceita no máximo esses 2 usuários, um de cada tipo. Depois disso, ni
 - Recomendado para dados clínicos: **plano Pro (US$ 25/mês)** — backups diários automáticos, sem pausa, 8 GB.
 - Em qualquer plano: ela deve usar **Menu → Fazer backup** toda semana e guardar o arquivo em local seguro. O app lembra quando passar de 7 dias.
 
+## Aumentar o armazenamento
+No painel do administrador, cartão **Armazenamento**: a barra fica laranja aos 70% e vermelha aos 90%, e a psicóloga também recebe um aviso a partir de 85%.
+O botão **"Aumentar armazenamento"** abre a página de planos do Supabase. Mude para **Pro** e depois marque "Pro (8 GB)" no painel. Os dados não mudam de lugar.
+Se o espaço encher, o banco passa a só permitir leitura: nada é perdido.
+
 ## 5. Se alguém esquecer a senha
 - **Ela:** você entra com o usuário de administrador → "Criar nova senha para a psicóloga" → passe a senha para ela pessoalmente. Nenhum dado é perdido. Ela pode trocar depois em Menu → Trocar senha.
 - **Você:** no painel do Supabase → Authentication → Users → seu usuário → redefinir senha (ou peça ajuda ao Claude).

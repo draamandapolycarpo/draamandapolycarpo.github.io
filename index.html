@@ -202,6 +202,7 @@ const S = {
   msgLogin: null,
   pacientes: [],
   listaAba: 'ativos',
+  usoEspaco: 0,
   busca: '',
   atual: null,             // paciente aberto
   abaPaciente: 'dados',
@@ -393,7 +394,7 @@ function topo(){
   const dias = ult ? Math.floor((Date.now() - new Date(ult)) / 86400000) : null;
   return `<header class="top"><div class="in" style="position:relative">
     <div class="marca">🌿 Dra. Amanda<span class="so-largo"> Polycarpo</span></div>
-    ${S.papel === 'admin' ? '<span class="btn-topo" style="cursor:default;border:none">Administrador</span>' : '<span id="status">✓ Salvo</span>'}
+    ${S.papel === 'admin' ? '<span class="btn-topo" style="cursor:default;border:none">Admin<span class="so-largo">istrador</span></span>' : '<span id="status">✓ Salvo</span>'}
     <button class="btn-topo" data-acao="menu" aria-haspopup="true">☰ Menu</button>
     ${S.menuAberto && S.papel === 'admin' ? `<div class="menu" role="menu">
       <button data-acao="trocar-senha">🔑 Trocar minha senha</button>
@@ -409,6 +410,8 @@ function topo(){
 }
 
 /* ---------- Painel do administrador ---------- */
+const LINK_PLANOS = 'https://supabase.com/dashboard/org/pujeonwajrflwergxqdr/billing';
+const fmtMB = (mb) => mb >= 1024 ? String(Math.round(mb / 102.4) / 10).replace('.', ',') + ' GB' : mb + ' MB';
 function telaAdmin(){
   const st = S.statusAdmin;
   if (!st) return '<div class="vazio">Carregando…</div>';
@@ -420,9 +423,24 @@ function telaAdmin(){
     <div class="faixa ok">🔒 Por sigilo profissional (Código de Ética do Psicólogo e LGPD), esta conta <strong>não tem acesso</strong> aos pacientes nem aos prontuários. Aqui você só cuida do funcionamento do sistema.</div>
     <div class="card">
       <h2>Armazenamento</h2>
-      <p style="margin:.2rem 0">${String(st.tamanho_banco_mb).replace('.',',')} MB usados de ${st.limite_mb} MB (plano gratuito)</p>
-      <div style="height:16px;background:#ece9e2;border-radius:99px;overflow:hidden"><div style="height:100%;width:${pct.toFixed(1)}%;background:${pct > 80 ? 'var(--warn)' : 'var(--pri)'}"></div></div>
-      <p class="muted" style="margin:.6rem 0 0">${pct > 80 ? '⚠ Está perto do limite: considere o plano Pro do Supabase.' : 'Bastante espaço livre. Texto ocupa muito pouco.'}</p>
+      <p style="margin:.2rem 0">${String(st.tamanho_banco_mb).replace('.',',')} MB usados de ${fmtMB(st.limite_mb)} · plano <strong>${esc(st.plano)}</strong> (${Math.round(pct)}%)</p>
+      <div style="height:16px;background:#ece9e2;border-radius:99px;overflow:hidden"><div style="height:100%;width:${pct.toFixed(1)}%;background:${pct >= 90 ? '#b3261e' : pct >= 70 ? 'var(--warn)' : 'var(--pri)'}"></div></div>
+      <p style="margin:.6rem 0 1rem" class="${pct >= 70 ? '' : 'muted'}">${pct >= 90 ? '🔴 <strong>Quase cheio!</strong> Aumente o armazenamento agora. Se encher, o sistema passa a só permitir leitura (nada é perdido, mas não dá para escrever).'
+        : pct >= 70 ? '🟠 Está ficando cheio. Planeje aumentar o armazenamento.' : '🟢 Bastante espaço livre. Texto ocupa muito pouco.'}</p>
+      <a class="btn ${pct >= 70 ? '' : 'sec'}" href="${LINK_PLANOS}" target="_blank" rel="noopener">⬆ Aumentar armazenamento</a>
+      <details style="margin-top:.8rem"><summary>Como aumentar (passo a passo)</summary>
+        <ol style="margin:.3rem 0 0;padding-left:1.3rem">
+          <li>Toque em <strong>“Aumentar armazenamento”</strong> (abre o Supabase; entre com a sua conta).</li>
+          <li>Em <strong>Subscription plan</strong>, clique em <strong>Change subscription plan</strong> e escolha <strong>Pro</strong> (US$ 25/mês: 8 GB, backup diário automático e o banco nunca pausa).</li>
+          <li>Cadastre o cartão e confirme. Os dados continuam todos onde estão — nada muda para a psicóloga.</li>
+          <li>Volte aqui e informe o plano novo abaixo, para o painel medir pelo limite certo.</li>
+        </ol>
+        <div class="linha-btns" style="margin-top:.8rem">
+          <span>Plano atual:</span>
+          <button class="btn peq ${st.plano === 'Gratuito' ? '' : 'sec'}" data-plano="free">Gratuito (500 MB)</button>
+          <button class="btn peq ${st.plano === 'Pro' ? '' : 'sec'}" data-plano="pro">Pro (8 GB)</button>
+        </div>
+      </details>
     </div>
     <div class="card">
       <h2>Uso</h2>
@@ -460,6 +478,7 @@ function telaLista(){
   const lembrarBackup = S.pacientes.length > 0 && (!ult || Date.now() - new Date(ult) > 7 * 86400000);
 
   return `
+    ${S.usoEspaco >= 85 ? `<div class="faixa aviso"><strong>⚠ O espaço de armazenamento está ${S.usoEspaco >= 98 ? 'cheio' : 'quase cheio'} (${S.usoEspaco}%).</strong> Avise o administrador do sistema para aumentar. Nenhum dado é perdido.</div>` : ''}
     ${lembrarBackup ? `<div class="faixa aviso"><strong>Lembrete:</strong> ${ult ? 'faz mais de uma semana desde o último backup.' : 'você ainda não fez nenhum backup neste aparelho.'}
       Seus dados estão salvos no banco, mas uma cópia extra é sempre bom.
       <div style="margin-top:.6rem"><button class="btn peq sec" data-acao="backup">💾 Fazer backup agora</button></div></div>` : ''}
@@ -768,6 +787,10 @@ function ligarTela(){
     if (d.acao === 'sair') { S.menuAberto = false; await salvarAgora();
       if (temPendencias() && !(await confirmar('Ainda há alterações que não chegaram ao banco (sem internet?). Se sair agora, elas ficam guardadas neste aparelho e serão enviadas quando você entrar de novo. Sair mesmo assim?', 'Sair', 'Ficar'))) return;
       await sb.auth.signOut(); return; }
+    if (d.plano) {
+      const { error } = await sb.rpc('definir_plano', { novo_plano: d.plano });
+      if (error) { alerta('Não foi possível salvar: ' + error.message); return; }
+      await carregarStatusAdmin(); render(); toast('Plano atualizado no painel.'); return; }
     if (d.acao === 'atualizar-admin') { S.statusAdmin = null; render(); await carregarStatusAdmin(); render(); return; }
     if (d.acao === 'redefinir-psicologa') {
       const nova = await pedirTexto('Nova senha para a psicóloga (mínimo 8 caracteres). Anote e passe para ela pessoalmente:', 'text');
@@ -1005,6 +1028,7 @@ async function entrarNoApp(){
     await carregarStatusAdmin(); render(); return;
   }
   await carregarPacientes();
+  sb.rpc('uso_armazenamento').then(({ data }) => { if (typeof data === 'number') { S.usoEspaco = data; if (S.tela === 'lista') render(); } });
   S.tela = 'lista'; S.msgLogin = null; render();
   if (temPendencias()) salvarAgora();   // envia o que ficou pendente de uma vez anterior
 }
