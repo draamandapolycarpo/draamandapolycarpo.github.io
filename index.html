@@ -128,6 +128,9 @@
   .msg{border-radius:10px;padding:.75rem 1rem;margin-bottom:1rem}
   .msg.erro{background:var(--warn-soft);color:#7a2f0c;border:1px solid #efc7b1}
   .msg.ok{background:var(--ok-soft);color:#1f5a37;border:1px solid #b9dcc6}
+  .opcao{display:flex;gap:.7rem;align-items:flex-start;border:2px solid var(--line);border-radius:12px;padding:.8rem;margin-bottom:.6rem;cursor:pointer;font-weight:400}
+  .opcao input{width:24px;height:24px;margin-top:.15rem;flex:0 0 24px;-webkit-appearance:radio;appearance:auto;min-height:0}
+  .opcao:has(input:checked){border-color:var(--pri);background:var(--pri-soft)}
   .link{background:none;border:none;color:var(--pri);text-decoration:underline;cursor:pointer;padding:.5rem;min-height:44px}
 
   /* Menu e diálogo */
@@ -192,6 +195,8 @@ function mascaraValor(v){ v = v.replace(/\D/g,''); if (!v) return ''; v = (parse
 /* ============================== estado ============================== */
 const S = {
   usuario: null,
+  papel: null,             // 'psicologa' | 'admin'
+  statusAdmin: null,
   tela: 'carregando',      // carregando | login | lista | paciente
   modoLogin: 'entrar',     // entrar | criar | esqueci | novaSenha
   msgLogin: null,
@@ -251,7 +256,7 @@ async function executarOp(op){
 async function salvarAgora(){
   clearTimeout(timerSalvar);
   if (salvando) { timerSalvar = setTimeout(salvarAgora, 400); return; }
-  if (!S.usuario || !temPendencias()) { mostrarStatus(); return; }
+  if (!S.usuario || S.papel !== 'psicologa' || !temPendencias()) { mostrarStatus(); return; }
   salvando = true; erroSalvar = false; mostrarStatus();
   for (const chave of Object.keys(fila)) {
     const op = fila[chave];
@@ -377,7 +382,7 @@ function render(){
   const app = $('#app');
   if (S.tela === 'carregando') { app.innerHTML = '<div class="vazio" style="margin-top:20vh">Carregando…</div>'; return; }
   if (S.tela === 'login') { app.innerHTML = telaLogin(); ligarLogin(); return; }
-  app.innerHTML = topo() + '<div class="wrap">' + (S.tela === 'lista' ? telaLista() : telaPaciente()) +
+  app.innerHTML = topo() + '<div class="wrap">' + (S.tela === 'admin' ? telaAdmin() : S.tela === 'lista' ? telaLista() : telaPaciente()) +
     '<p class="rodape">Dados sigilosos — uso exclusivo da psicóloga responsável (LGPD e Código de Ética do Psicólogo).</p></div>';
   mostrarStatus();
   ligarTela();
@@ -388,9 +393,12 @@ function topo(){
   const dias = ult ? Math.floor((Date.now() - new Date(ult)) / 86400000) : null;
   return `<header class="top"><div class="in" style="position:relative">
     <div class="marca">🌿 Meu Consultório</div>
-    <span id="status">✓ Salvo</span>
+    ${S.papel === 'admin' ? '<span class="btn-topo" style="cursor:default;border:none">Administrador</span>' : '<span id="status">✓ Salvo</span>'}
     <button class="btn-topo" data-acao="menu" aria-haspopup="true">☰ Menu</button>
-    ${S.menuAberto ? `<div class="menu" role="menu">
+    ${S.menuAberto && S.papel === 'admin' ? `<div class="menu" role="menu">
+      <button data-acao="trocar-senha">🔑 Trocar minha senha</button>
+      <button data-acao="sair">🚪 Sair</button></div>` : ''}
+    ${S.menuAberto && S.papel !== 'admin' ? `<div class="menu" role="menu">
       <button data-acao="backup">💾 Fazer backup</button>
       <div class="sub">${ult ? 'Último backup: ' + (dias === 0 ? 'hoje' : dias === 1 ? 'ontem' : `há ${dias} dias`) : 'Nenhum backup feito neste aparelho ainda'}</div>
       <button data-acao="restaurar-backup">📂 Restaurar backup</button>
@@ -398,6 +406,45 @@ function topo(){
       <button data-acao="sair">🚪 Sair (bloquear)</button>
     </div>` : ''}
   </div></header>`;
+}
+
+/* ---------- Painel do administrador ---------- */
+function telaAdmin(){
+  const st = S.statusAdmin;
+  if (!st) return '<div class="vazio">Carregando…</div>';
+  if (st.erro) return `<div class="faixa aviso">${esc(st.erro)}</div><button class="btn" data-acao="atualizar-admin">Tentar de novo</button>`;
+  const pct = Math.min(100, (st.tamanho_banco_mb / st.limite_mb) * 100);
+  const dias = st.ultima_atividade ? Math.floor((Date.now() - new Date(st.ultima_atividade)) / 86400000) : null;
+  return `
+    <h1>Painel do administrador</h1>
+    <div class="faixa ok">🔒 Por sigilo profissional (Código de Ética do Psicólogo e LGPD), esta conta <strong>não tem acesso</strong> aos pacientes nem aos prontuários. Aqui você só cuida do funcionamento do sistema.</div>
+    <div class="card">
+      <h2>Armazenamento</h2>
+      <p style="margin:.2rem 0">${String(st.tamanho_banco_mb).replace('.',',')} MB usados de ${st.limite_mb} MB (plano gratuito)</p>
+      <div style="height:16px;background:#ece9e2;border-radius:99px;overflow:hidden"><div style="height:100%;width:${pct.toFixed(1)}%;background:${pct > 80 ? 'var(--warn)' : 'var(--pri)'}"></div></div>
+      <p class="muted" style="margin:.6rem 0 0">${pct > 80 ? '⚠ Está perto do limite: considere o plano Pro do Supabase.' : 'Bastante espaço livre. Texto ocupa muito pouco.'}</p>
+    </div>
+    <div class="card">
+      <h2>Uso</h2>
+      <p style="margin:.2rem 0">Pacientes cadastrados: <strong>${st.pacientes}</strong></p>
+      <p style="margin:.2rem 0">Evoluções registradas: <strong>${st.evolucoes}</strong></p>
+      <p style="margin:.2rem 0">Última alteração: <strong>${st.ultima_atividade ? dataHoraBR(st.ultima_atividade) : '—'}</strong></p>
+      <p style="margin:.2rem 0">Último acesso da psicóloga: <strong>${st.psicologa_ultimo_login ? dataHoraBR(st.psicologa_ultimo_login) : '—'}</strong></p>
+      ${dias !== null && dias >= 5 ? '<p class="faixa aviso" style="margin-top:.6rem">No plano gratuito, o banco é pausado após 7 dias sem uso (os dados não se perdem, mas é preciso reativar no painel do Supabase).</p>' : ''}
+      <button class="btn sec peq" data-acao="atualizar-admin" style="margin-top:.6rem">↻ Atualizar</button>
+    </div>
+    <div class="card">
+      <h2>Conta da psicóloga</h2>
+      ${st.psicologa_email ? `<p style="margin:.2rem 0 1rem">E-mail: <strong>${esc(st.psicologa_email)}</strong></p>
+        <p class="muted">Se ela esquecer a senha, crie uma senha nova aqui e passe para ela pessoalmente. Nenhum dado é perdido. Depois ela pode trocar pelo Menu → Trocar senha.</p>
+        <button class="btn" data-acao="redefinir-psicologa">🔑 Criar nova senha para a psicóloga</button>`
+      : '<p class="muted">A conta da psicóloga ainda não foi criada. Ela deve abrir este mesmo endereço e tocar em “Primeiro acesso? Criar minha conta”, escolhendo <strong>Psicóloga</strong>.</p>'}
+    </div>`;
+}
+
+async function carregarStatusAdmin(){
+  const { data, error } = await sb.rpc('status_sistema');
+  S.statusAdmin = error ? { erro: 'Não foi possível carregar o status. Verifique a internet.' } : data;
 }
 
 /* ---------- Lista de pacientes ---------- */
@@ -620,8 +667,13 @@ function telaLogin(){
     </div>`;
   if (m === 'criar') corpo = `
     <h2>Criar conta (primeiro acesso)</h2>
-    <p class="muted">Só é possível criar <strong>uma</strong> conta neste sistema: a sua. Depois disso o cadastro fica fechado.</p>
+    <p class="muted">Este sistema tem só duas contas: a da <strong>psicóloga</strong> e a do <strong>administrador</strong>. Depois que as duas forem criadas, o cadastro fica fechado.</p>
     <form id="form-criar">
+      <fieldset class="campo" style="border:none;padding:0;margin:0 0 1.1rem">
+        <legend style="font-weight:600;margin-bottom:.4rem">Esta conta é de quem?</legend>
+        <label class="opcao"><input type="radio" name="papel" value="psicologa" required> <span><strong>Psicóloga</strong><br><span class="dica">Atende os pacientes e escreve os prontuários</span></span></label>
+        <label class="opcao"><input type="radio" name="papel" value="admin" required> <span><strong>Administrador</strong><br><span class="dica">Cuida do sistema. Não vê os dados dos pacientes</span></span></label>
+      </fieldset>
       <div class="campo"><label for="email">E-mail</label><input type="email" id="email" autocomplete="username" required></div>
       <div class="campo"><label for="senha">Crie uma senha <span class="dica">(mínimo 8 caracteres)</span></label><input type="password" id="senha" autocomplete="new-password" minlength="8" required></div>
       <div class="campo"><label for="senha2">Repita a senha</label><input type="password" id="senha2" autocomplete="new-password" minlength="8" required></div>
@@ -661,11 +713,12 @@ function ligarLogin(){
     ev.preventDefault();
     if ($('#senha').value !== $('#senha2').value) { S.msgLogin = { tipo:'erro', texto:'As senhas não são iguais.' }; render(); return; }
     travar(f2);
+    const papel = (document.querySelector('input[name=papel]:checked') || {}).value;
     const { data, error } = await sb.auth.signUp({ email: $('#email').value.trim(), password: $('#senha').value,
-      options: { emailRedirectTo: location.origin + location.pathname } });
+      options: { emailRedirectTo: location.origin + location.pathname, data: { papel } } });
     if (error) {
       S.msgLogin = { tipo:'erro', texto: /database|fechado|saving new user/i.test(error.message)
-        ? 'Este consultório já tem uma conta cadastrada. Use “Entrar”.'
+        ? (papel === 'admin' ? 'A conta de administrador já existe. Use “Entrar”.' : 'A conta da psicóloga já existe. Use “Entrar”.')
         : /password/i.test(error.message) ? 'Escolha uma senha mais forte (mínimo 8 caracteres).' : 'Não foi possível criar a conta: ' + error.message };
       render(); return;
     }
@@ -675,7 +728,7 @@ function ligarLogin(){
   if (f3) f3.onsubmit = async (ev) => {
     ev.preventDefault(); travar(f3);
     await sb.auth.resetPasswordForEmail($('#email').value.trim(), { redirectTo: location.origin + location.pathname });
-    S.modoLogin = 'entrar'; S.msgLogin = { tipo:'ok', texto:'Se o e-mail estiver cadastrado, você receberá um link em alguns minutos (veja também o spam). Se não chegar, peça ajuda a quem instalou o sistema: a senha pode ser trocada sem perder nenhum dado.' }; render();
+    S.modoLogin = 'entrar'; S.msgLogin = { tipo:'ok', texto:'Se o e-mail estiver cadastrado, você receberá um link em alguns minutos (veja também o spam). Se não chegar, peça ao administrador do sistema para criar uma senha nova para você. Nenhum dado é perdido.' }; render();
   };
   const f4 = $('#form-nova-senha');
   if (f4) f4.onsubmit = async (ev) => {
@@ -701,6 +754,13 @@ function ligarTela(){
     if (d.acao === 'sair') { S.menuAberto = false; await salvarAgora();
       if (temPendencias() && !(await confirmar('Ainda há alterações que não chegaram ao banco (sem internet?). Se sair agora, elas ficam guardadas neste aparelho e serão enviadas quando você entrar de novo. Sair mesmo assim?', 'Sair', 'Ficar'))) return;
       await sb.auth.signOut(); return; }
+    if (d.acao === 'atualizar-admin') { S.statusAdmin = null; render(); await carregarStatusAdmin(); render(); return; }
+    if (d.acao === 'redefinir-psicologa') {
+      const nova = await pedirTexto('Nova senha para a psicóloga (mínimo 8 caracteres). Anote e passe para ela pessoalmente:', 'text');
+      if (!nova) return;
+      const { error } = await sb.rpc('redefinir_senha_psicologa', { nova_senha: nova });
+      if (error) alerta('Não foi possível: ' + error.message); else alerta('Senha da psicóloga alterada. Ela já pode entrar com a senha nova.');
+      return; }
     if (d.lista) { S.listaAba = d.lista; render(); return; }
     if (d.abrir) { abrirPaciente(d.abrir); return; }
     if (d.acao === 'novo-paciente') { novoPaciente(); return; }
@@ -924,6 +984,12 @@ function toast(msg){
 /* ============================== início ============================== */
 async function entrarNoApp(){
   S.tela = 'carregando'; render();
+  const { data: perfil } = await sb.from('perfis').select('papel').eq('user_id', S.usuario.id).maybeSingle();
+  S.papel = perfil?.papel || 'psicologa';
+  if (S.papel === 'admin') {
+    S.tela = 'admin'; S.msgLogin = null; S.statusAdmin = null; render();
+    await carregarStatusAdmin(); render(); return;
+  }
   await carregarPacientes();
   S.tela = 'lista'; S.msgLogin = null; render();
   if (temPendencias()) salvarAgora();   // envia o que ficou pendente de uma vez anterior
@@ -934,7 +1000,7 @@ sb.auth.onAuthStateChange((evento, sessao) => {
   if (evento === 'PASSWORD_RECOVERY') { recuperandoSenha = true; S.usuario = sessao.user; S.tela = 'login'; S.modoLogin = 'novaSenha'; render(); return; }
   const antes = S.usuario?.id;
   S.usuario = sessao?.user || null;
-  if (!S.usuario) { S.tela = 'login'; if (S.modoLogin === 'novaSenha') S.modoLogin = 'entrar'; S.pacientes = []; S.atual = null; render(); return; }
+  if (!S.usuario) { S.papel = null; S.statusAdmin = null; S.tela = 'login'; if (S.modoLogin === 'novaSenha') S.modoLogin = 'entrar'; S.pacientes = []; S.atual = null; render(); return; }
   if (recuperandoSenha) return;
   if (antes !== S.usuario.id) setTimeout(entrarNoApp, 0);
 });

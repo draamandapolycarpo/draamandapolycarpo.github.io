@@ -5,9 +5,12 @@ No painel do Supabase → projeto **consultorio-psi** → Authentication → Sig
 desligue **"Confirm email"** e salve.
 (Sem isso, o e-mail de confirmação não chega para ela: o envio gratuito do Supabase só manda e-mail para membros da sua organização.)
 
-## 2. Ela cria a conta
-Abra o endereço do app no celular/computador dela → "Primeiro acesso? Criar minha conta".
-**Só pode existir UMA conta.** A primeira que for criada fica sendo a única — por isso **não crie conta de teste**; deixe ela criar.
+## 2. Criar as duas contas
+Abram o endereço do app → "Primeiro acesso? Criar minha conta":
+- **Você** escolhe **Administrador**: vê se o sistema está funcionando, o espaço usado, e pode criar uma senha nova para ela. **Não vê pacientes nem prontuários** (sigilo profissional).
+- **Sua esposa** escolhe **Psicóloga**: só ela vê e escreve os dados dos pacientes.
+
+O sistema aceita no máximo essas 2 contas, uma de cada tipo. Depois disso, ninguém mais consegue se cadastrar. **Não criem contas de teste.**
 
 ## 3. Como os dados ficam protegidos
 - Tudo fica no banco Supabase (São Paulo), não no navegador.
@@ -23,4 +26,7 @@ Abra o endereço do app no celular/computador dela → "Primeiro acesso? Criar m
 - Em qualquer plano: ela deve usar **Menu → Fazer backup** toda semana e guardar o arquivo em local seguro. O app lembra quando passar de 7 dias.
 
 ## 5. Se ela esquecer a senha
-Botão "Esqueci minha senha" na tela de entrada. Se o e-mail não chegar, no painel do Supabase → Authentication → Users você consegue redefinir. Nenhum dado é perdido.
+Entre com a sua conta de administrador → "Criar nova senha para a psicóloga" → passe a senha para ela pessoalmente. Nenhum dado é perdido. Ela pode trocar depois em Menu → Trocar senha.
+
+## 6. Segurança da sua conta no Supabase
+Quem entra na sua conta do Supabase consegue ver o banco pelo painel. Ative a verificação em duas etapas (Account → Security) e use uma senha forte.
