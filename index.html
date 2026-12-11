@@ -735,7 +735,7 @@ function ligarLogin(){
     const { data, error } = await sb.auth.signUp({ email: usuario + DOMINIO_INTERNO, password: $('#senha').value, options: { data: { papel } } });
     if (error) {
       S.msgLogin = { tipo:'erro', texto:
-          /fechado/i.test(error.message) ? (papel === 'admin' ? 'O usuário de administrador já existe. Use “Entrar”.' : 'O usuário da psicóloga já existe. Use “Entrar”.')
+          /fechado|database error saving/i.test(error.message) ? (papel === 'admin' ? 'O usuário de administrador já existe. Use “Entrar”.' : 'O usuário da psicóloga já existe. Use “Entrar”.')
         : /already|registered|exists/i.test(error.message) ? 'Este nome de usuário já está em uso. Escolha outro.'
         : /password/i.test(error.message) ? 'Escolha uma senha mais forte (mínimo 8 caracteres).'
         : /email|confirm|send/i.test(error.message) ? 'O cadastro ainda não está liberado: é preciso desligar a confirmação por e-mail no Supabase (veja o guia de instalação).'
