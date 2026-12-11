@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#2f6f6a">
+<meta name="theme-color" content="#a8476b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -17,8 +17,8 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <style>
   :root{
-    --bg:#f5f3ef; --card:#ffffff; --ink:#22302e; --muted:#5d6b69; --line:#dcd8d0;
-    --pri:#2f6f6a; --pri-dark:#24585a; --pri-soft:#e3efec;
+    --bg:#fbf6f5; --card:#ffffff; --ink:#2e2328; --muted:#6b5a61; --line:#e8d9dd;
+    --pri:#a8476b; --pri-dark:#8a3557; --pri-soft:#f8e7ed;
     --warn:#a4512a; --warn-soft:#fbeee6; --ok:#2e7d4f; --ok-soft:#e5f3ea;
     --plan:#fff6d9; --plan-line:#e7c766;
     --r:14px;
@@ -34,12 +34,12 @@
   .wrap{max-width:900px;margin:0 auto;padding:1rem max(1rem,env(safe-area-inset-right)) calc(6rem + env(safe-area-inset-bottom)) max(1rem,env(safe-area-inset-left))}
 
   /* Topo */
-  header.top{position:sticky;top:0;z-index:20;background:var(--pri);color:#fff;
+  header.top{position:sticky;top:0;z-index:20;background:linear-gradient(135deg,#b5537a,#93395d);color:#fff;
     box-shadow:0 2px 8px rgba(0,0,0,.12)}
   header.top{padding-top:env(safe-area-inset-top)}
   header.top .in{max-width:900px;margin:0 auto;padding:.6rem max(1rem,env(safe-area-inset-right)) .6rem max(1rem,env(safe-area-inset-left));display:flex;align-items:center;gap:.5rem;flex-wrap:nowrap}
   header.top .marca{font-weight:700;font-size:1.15rem;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  @media (max-width:480px){header.top .marca{font-size:1rem} .so-largo{display:none} #status{font-size:.85rem;padding:.25rem .55rem} .btn-topo{padding:.4rem .6rem}}
+  @media (max-width:480px){header.top .marca{font-size:1rem} header.top .logo-svg{display:none} .so-largo{display:none} #status{font-size:.85rem;padding:.25rem .55rem} .btn-topo{padding:.4rem .6rem}}
   #status{font-size:.95rem;padding:.3rem .7rem;border-radius:999px;background:rgba(255,255,255,.18);white-space:nowrap}
   #status.erro{background:#ffd9c7;color:#7a2f0c;font-weight:600}
   #status.salvando{background:rgba(255,255,255,.3)}
@@ -71,7 +71,7 @@
   input[type=date]::-webkit-date-and-time-value{text-align:left;min-height:1.4em}
   select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);
     background-position:calc(100% - 20px) 50%,calc(100% - 14px) 50%;background-size:6px 6px;background-repeat:no-repeat;padding-right:2.5rem}
-  button{-webkit-tap-highlight-color:rgba(47,111,106,.15);touch-action:manipulation}
+  button{-webkit-tap-highlight-color:rgba(168,71,107,.15);touch-action:manipulation}
   textarea{min-height:130px;resize:vertical}
   textarea.grande{min-height:320px}
   input:focus,select:focus,textarea:focus{outline:none;border-color:var(--pri);box-shadow:0 0 0 3px var(--pri-soft)}
@@ -107,7 +107,7 @@
   .plano .titulo{font-weight:700;margin-bottom:.3rem}
   .plano .texto{white-space:pre-wrap}
 
-  .resumo{display:flex;flex-wrap:wrap;gap:.4rem 1.6rem;align-items:baseline;background:var(--pri-soft);border-color:#c5ddd8}
+  .resumo{display:flex;flex-wrap:wrap;gap:.4rem 1.6rem;align-items:baseline;background:var(--pri-soft);border-color:#ecc9d5}
   .grande-num{font-size:1.6rem;font-weight:700;color:var(--pri-dark)}
   mark{background:#ffe58a;color:inherit;border-radius:3px;padding:0 .1em}
   .pag{border-radius:12px;padding:.75rem .9rem;margin-top:.8rem}
@@ -131,7 +131,7 @@
   .evo .num{font-weight:700;font-size:1.05rem}
   .evo .texto{white-space:pre-wrap;word-wrap:break-word}
   .evo .meta{font-size:.85rem;color:var(--muted);margin-top:.6rem}
-  .evo.nova{border:2px solid var(--pri);box-shadow:0 4px 14px rgba(47,111,106,.12)}
+  .evo.nova{border:2px solid var(--pri);box-shadow:0 4px 14px rgba(168,71,107,.14)}
   .versao{border-left:4px solid var(--line);padding:.4rem .8rem;margin:.6rem 0;background:#faf9f6;border-radius:0 8px 8px 0}
   .versao .quando{font-size:.85rem;color:var(--muted);font-weight:600}
   .versao .texto{white-space:pre-wrap}
@@ -144,6 +144,13 @@
   .msg{border-radius:10px;padding:.75rem 1rem;margin-bottom:1rem}
   .msg.erro{background:var(--warn-soft);color:#7a2f0c;border:1px solid #efc7b1}
   .msg.ok{background:var(--ok-soft);color:#1f5a37;border:1px solid #b9dcc6}
+  .logo-svg{flex:0 0 auto;display:block}
+  .marca{display:flex;align-items:center;gap:.55rem}
+  .marca .nome-logo{font-family:Georgia,"Times New Roman",serif;font-weight:600;letter-spacing:.01em;overflow:hidden;text-overflow:ellipsis}
+  .login .topo-logo{display:flex;flex-direction:column;align-items:center;gap:.6rem;margin-bottom:.4rem}
+  .login .topo-logo h1{font-family:Georgia,"Times New Roman",serif;font-weight:600;color:var(--pri-dark);margin:0;text-align:center;font-size:1.7rem}
+  .login .topo-logo .sub{color:var(--muted);letter-spacing:.18em;text-transform:uppercase;font-size:.8rem}
+  @media (max-width:360px){header.top .marca{font-size:.9rem} #status{padding:.2rem .45rem} .btn-topo{padding:.35rem .5rem}}
   .opcao{display:flex;gap:.7rem;align-items:flex-start;border:2px solid var(--line);border-radius:12px;padding:.8rem;margin-bottom:.6rem;cursor:pointer;font-weight:400}
   .opcao input{width:24px;height:24px;margin-top:.15rem;flex:0 0 24px;-webkit-appearance:radio;appearance:auto;min-height:0}
   .opcao:has(input:checked){border-color:var(--pri);background:var(--pri-soft)}
@@ -277,6 +284,17 @@ function clienteDemo(){
 const sb = MODO_DEMO ? clienteDemo() : supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
 });
+
+/* ============================== logo ============================== */
+function logo(tam = 40, claro = false){
+  const id = 'g' + Math.random().toString(36).slice(2, 7);
+  return `<svg class="logo-svg" width="${tam}" height="${tam}" viewBox="0 0 64 64" aria-hidden="true">
+    <defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3b6c9"/><stop offset="1" stop-color="#c2577e"/></linearGradient></defs>
+    <circle cx="32" cy="32" r="30" fill="${claro ? '#fff' : `url(#${id})`}" ${claro ? 'fill-opacity=".18"' : ''}/>
+    <circle cx="32" cy="32" r="26.5" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.2"/>
+    <text x="32" y="44" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-size="34" fill="#fff">Ψ</text>
+  </svg>`;
+}
 
 /* ============================== utilidades ============================== */
 const $ = (s, el = document) => el.querySelector(s);
@@ -532,7 +550,7 @@ function topo(){
   const ult = localStorage.getItem('consultorio_ultimo_backup');
   const dias = ult ? Math.floor((Date.now() - new Date(ult)) / 86400000) : null;
   return `<header class="top"><div class="in" style="position:relative">
-    <div class="marca">🌿 Dra. Amanda<span class="so-largo"> Polycarpo</span></div>
+    <div class="marca">${logo(34, true)}<span class="nome-logo">Dra. Amanda<span class="so-largo"> Polycarpo</span></span></div>
     ${S.papel === 'admin' ? '<span class="btn-topo" style="cursor:default;border:none">Admin<span class="so-largo">istrador</span></span>' : '<span id="status">✓ Salvo</span>'}
     <button class="btn-topo" data-acao="menu" aria-haspopup="true">☰ Menu</button>
     ${S.menuAberto && S.papel === 'admin' ? `<div class="menu" role="menu">
@@ -1020,8 +1038,9 @@ function telaLogin(){
       <div class="campo"><label for="senha">Nova senha <span class="dica">(mínimo 8 caracteres)</span></label><input type="password" id="senha" minlength="8" autocomplete="new-password" required></div>
       <button class="btn largo" type="submit">Salvar nova senha</button>
     </form>`;
-  return `<div class="login"><h1>🌿 Dra. Amanda Polycarpo</h1>
-    <p class="muted" style="text-align:center">Psicóloga · Prontuário — acesso protegido</p>
+  return `<div class="login"><div class="topo-logo">${logo(88)}
+      <h1>Dra. Amanda Polycarpo</h1><div class="sub">Psicóloga</div></div>
+    <p class="muted" style="text-align:center;margin-top:.2rem">Prontuário — acesso protegido</p>
     <div class="card">${msg}${corpo}</div>
     <p class="rodape">Dados sigilosos de saúde, protegidos por senha (LGPD).</p></div>`;
 }

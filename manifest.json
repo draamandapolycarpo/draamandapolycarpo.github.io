@@ -3,8 +3,8 @@
   "short_name": "Dra. Amanda",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#f5f3ef",
-  "theme_color": "#2f6f6a",
+  "background_color": "#fbf6f5",
+  "theme_color": "#a8476b",
   "lang": "pt-BR",
   "icons": [
     { "src": "icone-180.png", "sizes": "180x180", "type": "image/png" },
