@@ -1,16 +1,16 @@
-# Meu Consultório — guia de instalação (para você, não para ela)
+# Dra. Amanda Polycarpo – Prontuário — guia de instalação (para você, não para ela)
 
-## 1. Antes de ela criar a conta (uma vez só, ~1 minuto)
+## 1. Antes de criar os usuários (uma vez só, ~1 minuto)
 No painel do Supabase → projeto **consultorio-psi** → Authentication → Sign In / Providers → Email:
 desligue **"Confirm email"** e salve.
-(Sem isso, o e-mail de confirmação não chega para ela: o envio gratuito do Supabase só manda e-mail para membros da sua organização.)
+O login é por **usuário e senha**, sem e-mail. Por dentro, o sistema guarda um endereço interno (ex.: `amanda@usuarios.invalid`) que nunca recebe mensagens; por isso a confirmação por e-mail precisa estar desligada.
 
-## 2. Criar as duas contas
-Abram o endereço do app → "Primeiro acesso? Criar minha conta":
+## 2. Criar os dois usuários
+Abram o endereço do app → "Primeiro acesso? Criar meu usuário":
 - **Você** escolhe **Administrador**: vê se o sistema está funcionando, o espaço usado, e pode criar uma senha nova para ela. **Não vê pacientes nem prontuários** (sigilo profissional).
 - **Sua esposa** escolhe **Psicóloga**: só ela vê e escreve os dados dos pacientes.
 
-O sistema aceita no máximo essas 2 contas, uma de cada tipo. Depois disso, ninguém mais consegue se cadastrar. **Não criem contas de teste.**
+O sistema aceita no máximo esses 2 usuários, um de cada tipo. Depois disso, ninguém mais consegue se cadastrar. **Não criem usuários de teste.**
 
 ## 3. Como os dados ficam protegidos
 - Tudo fica no banco Supabase (São Paulo), não no navegador.
@@ -25,8 +25,9 @@ O sistema aceita no máximo essas 2 contas, uma de cada tipo. Depois disso, ning
 - Recomendado para dados clínicos: **plano Pro (US$ 25/mês)** — backups diários automáticos, sem pausa, 8 GB.
 - Em qualquer plano: ela deve usar **Menu → Fazer backup** toda semana e guardar o arquivo em local seguro. O app lembra quando passar de 7 dias.
 
-## 5. Se ela esquecer a senha
-Entre com a sua conta de administrador → "Criar nova senha para a psicóloga" → passe a senha para ela pessoalmente. Nenhum dado é perdido. Ela pode trocar depois em Menu → Trocar senha.
+## 5. Se alguém esquecer a senha
+- **Ela:** você entra com o usuário de administrador → "Criar nova senha para a psicóloga" → passe a senha para ela pessoalmente. Nenhum dado é perdido. Ela pode trocar depois em Menu → Trocar senha.
+- **Você:** no painel do Supabase → Authentication → Users → seu usuário → redefinir senha (ou peça ajuda ao Claude).
 
 ## 6. Segurança da sua conta no Supabase
 Quem entra na sua conta do Supabase consegue ver o banco pelo painel. Ative a verificação em duas etapas (Account → Security) e use uma senha forte.
