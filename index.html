@@ -110,6 +110,19 @@
   .resumo{display:flex;flex-wrap:wrap;gap:.4rem 1.6rem;align-items:baseline;background:var(--pri-soft);border-color:#c5ddd8}
   .grande-num{font-size:1.6rem;font-weight:700;color:var(--pri-dark)}
   mark{background:#ffe58a;color:inherit;border-radius:3px;padding:0 .1em}
+  .pag{border-radius:12px;padding:.75rem .9rem;margin-top:.8rem}
+  .pag.pago{background:var(--ok-soft);border:1px solid #b9dcc6}
+  .pag.pendente{background:var(--warn-soft);border:1px solid #efc7b1}
+  .pag-linha{margin-bottom:.5rem}
+  .totais{display:grid;grid-template-columns:1fr 1fr;gap:.7rem;margin:1rem 0}
+  .tot{border-radius:12px;padding:.8rem 1rem;display:flex;flex-direction:column}
+  .tot.ok{background:var(--ok-soft);border:1px solid #b9dcc6} .tot.aviso{background:var(--warn-soft);border:1px solid #efc7b1}
+  .tot strong{font-size:1.35rem} .tot small{color:var(--muted)}
+  .nav-mes{margin:.4rem 0}
+  .formas{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+  .tabela-fin{border-top:1px solid var(--line)}
+  .lin-fin{display:grid;grid-template-columns:6.5rem 1fr 6.5rem 9rem;gap:.4rem;padding:.6rem 0;border-bottom:1px solid var(--line);align-items:center}
+  @media (max-width:640px){.lin-fin{grid-template-columns:1fr 1fr}}
   .idade{display:inline-block;margin-top:.35rem;background:var(--pri-soft);color:var(--pri-dark);border-radius:8px;padding:.15rem .6rem;font-weight:600}
 
   /* Evoluções */
@@ -187,7 +200,7 @@ function clienteDemo(){
       { id:p3, owner_id:uid, nome:'Carlos Exemplo Arquivado', arquivado:true, arquivado_em:atras(90), criado_em:atras(200), atualizado_em:atras(90),
         dados:{ nascimento:'1978-11-20' }, anamnese:{}, planejamento:'' },
     ],
-    evolucoes: [], evolucoes_historico: [], pacientes_historico: [], planejamentos_historico: [],
+    evolucoes: [], evolucoes_historico: [], pacientes_historico: [], planejamentos_historico: [], pagamentos_log: [],
   };
   const textos = [
     'Primeira sessão. Paciente relata ansiedade antes das aulas, com taquicardia e insônia. Estabelecido contrato terapêutico.',
@@ -196,9 +209,10 @@ function clienteDemo(){
     'Relata melhora no sono após praticar a respiração. Ansiedade ainda presente às segundas-feiras.',
   ];
   textos.forEach((t, i) => db.evolucoes.push({ id:'demo-e'+i, owner_id:uid, paciente_id:p1, numero:i+1, data:dataAtras(56 - i*14),
-    texto:t, planejamento_da_sessao: i === 3 ? 'Ensinar técnica de respiração diafragmática.' : '', criado_em:atras(56 - i*14), atualizado_em:atras(56 - i*14) }));
+    texto:t, planejamento_da_sessao: i === 3 ? 'Ensinar técnica de respiração diafragmática.' : '', criado_em:atras(56 - i*14), atualizado_em:atras(56 - i*14),
+    valor:150, pago: i < 3, pago_em: i < 3 ? dataAtras(56 - i*14) : null, forma_pagamento: i < 3 ? ['Pix','Dinheiro','Pix'][i] : '' }));
   db.planejamentos_historico.push({ id:'demo-pl0', owner_id:uid, paciente_id:p1, evolucao_id:'demo-e3', texto:'Ensinar técnica de respiração diafragmática.', guardado_em:atras(14) });
-  db.evolucoes.push({ id:'demo-e9', owner_id:uid, paciente_id:p2, numero:1, data:dataAtras(7), texto:'Primeira sessão com o adolescente, acompanhado da mãe.', planejamento_da_sessao:'', criado_em:atras(7), atualizado_em:atras(7) });
+  db.evolucoes.push({ id:'demo-e9', owner_id:uid, paciente_id:p2, numero:1, data:dataAtras(7), texto:'Primeira sessão com o adolescente, acompanhado da mãe.', planejamento_da_sessao:'', criado_em:atras(7), atualizado_em:atras(7), valor:130, pago:false, pago_em:null, forma_pagamento:'' });
 
   const copia = (x) => x == null ? x : JSON.parse(JSON.stringify(x));
   function tabela(t){
@@ -206,13 +220,14 @@ function clienteDemo(){
     const api = {
       select(){ return api; }, order(){ return api; }, range(){ return api; },
       eq(c, v){ st.f.push([c, v]); return api; },
+      gte(c, v){ st.g = [c, v]; return api; }, lte(c, v){ st.l = [c, v]; return api; },
       insert(row){ st.op = 'insert'; st.row = row; return api; },
       update(row){ st.op = 'update'; st.row = row; return api; },
       upsert(rows){ st.op = 'upsert'; st.rows = rows; return api; },
       single(){ st.um = true; return api; }, maybeSingle(){ st.um = true; return api; },
       then(ok, erro){ return new Promise(r => setTimeout(r, 120)).then(executar).then(ok, erro); }
     };
-    const casa = (r) => st.f.every(([c, v]) => r[c] === v);
+    const casa = (r) => st.f.every(([c, v]) => r[c] === v) && (!st.g || r[st.g[0]] >= st.g[1]) && (!st.l || r[st.l[0]] <= st.l[1]);
     function executar(){
       const T = db[t];
       if (st.op === 'insert') {
@@ -220,6 +235,7 @@ function clienteDemo(){
         const r = { owner_id:uid, criado_em:agora(), atualizado_em:agora(), ...copia(st.row) };
         if (t === 'pacientes') Object.assign(r, { nome:r.nome ?? '', dados:r.dados ?? {}, anamnese:r.anamnese ?? {}, planejamento:r.planejamento ?? '', arquivado:false, arquivado_em:null });
         if (t === 'evolucoes') {
+          Object.assign(r, { pago: r.pago ?? false, pago_em: r.pago_em ?? null, forma_pagamento: r.forma_pagamento ?? '', valor: r.valor ?? null });
           r.numero = Math.max(0, ...T.filter(e => e.paciente_id === r.paciente_id).map(e => e.numero)) + 1;
           const p = db.pacientes.find(x => x.id === r.paciente_id);
           r.planejamento_da_sessao = (p.planejamento || '').trim() ? p.planejamento : '';
@@ -230,6 +246,8 @@ function clienteDemo(){
       if (st.op === 'update') {
         const r = T.find(casa); if (!r) return { error:{ message:'não encontrado' } };
         const velho = Date.now() - new Date(r.atualizado_em) > 600000;
+        const mudouTexto = ('texto' in st.row && st.row.texto !== r.texto) || ('data' in st.row && st.row.data !== r.data);
+        if (t === 'evolucoes' && !mudouTexto) { Object.assign(r, copia(st.row)); return { data: copia(r) }; }
         if (t === 'evolucoes' && velho && r.texto && (('texto' in st.row && st.row.texto !== r.texto) || ('data' in st.row && st.row.data !== r.data)))
           db.evolucoes_historico.push({ id:'h'+Math.random(), owner_id:uid, evolucao_id:r.id, texto:r.texto, data:r.data, versao_de:r.atualizado_em, guardado_em:agora() });
         if (t === 'pacientes' && st.row.arquivado === true && !r.arquivado) r.arquivado_em = agora();
@@ -280,6 +298,18 @@ const semAcento = (s) => (s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLower
 const uuid = () => (crypto.randomUUID ? crypto.randomUUID() :
   'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random()*16|0; return (c==='x'?r:(r&3|8)).toString(16); }));
 
+function lerValor(v){
+  if (v == null || v === '') return null;
+  if (typeof v === 'number') return v;
+  const n = parseFloat(String(v).replace(/[^\d,]/g, '').replace(',', '.'));
+  return isNaN(n) ? null : n;
+}
+const reais = (n) => n == null ? '—' : Number(n).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const MESES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+function limitesMes(ref){ const [a, m] = ref.split('-').map(Number); const fim = new Date(a, m, 0).getDate();
+  return { inicio: `${ref}-01`, fim: `${ref}-${String(fim).padStart(2,'0')}`, nome: `${MESES[m-1]} de ${a}` }; }
+function mudarMes(ref, d){ const [a, m] = ref.split('-').map(Number); const x = new Date(a, m - 1 + d, 1);
+  return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}`; }
 function mascaraCPF(v){ v = v.replace(/\D/g,'').slice(0,11);
   return v.replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d{1,2})$/,'$1-$2'); }
 function mascaraTel(v){ v = v.replace(/\D/g,'').slice(0,11);
@@ -299,6 +329,11 @@ const S = {
   pacientes: [],
   listaAba: 'ativos',
   usoEspaco: 0,
+  finMes: hojeISO().slice(0, 7),   // mês do financeiro (AAAA-MM)
+  finFiltro: 'todos',
+  fin: null,                       // lançamentos do mês
+  finAberto: null,                 // total em aberto (todos os meses)
+  finAdmin: null,
   busca: '',
   atual: null,             // paciente aberto
   abaPaciente: 'dados',
@@ -389,12 +424,15 @@ function aoSalvar(op, linha){
   }
   if (op.tabela === 'evolucoes') {
     const i = S.evolucoes.findIndex(e => e.id === linha.id);
-    if (i >= 0) S.evolucoes[i] = { ...S.evolucoes[i], numero: linha.numero, atualizado_em: linha.atualizado_em, criado_em: linha.criado_em, planejamento_da_sessao: linha.planejamento_da_sessao };
+    if (i >= 0) S.evolucoes[i] = { ...S.evolucoes[i], numero: linha.numero, atualizado_em: linha.atualizado_em, criado_em: linha.criado_em, planejamento_da_sessao: linha.planejamento_da_sessao,
+      valor: linha.valor, pago: linha.pago, pago_em: linha.pago_em, forma_pagamento: linha.forma_pagamento };
     if (S.novaEv && S.novaEv.id === linha.id) {
       const primeiraVez = !S.novaEv.numeroReal;
       S.novaEv.numeroReal = linha.numero;
       S.novaEv.planejamento_da_sessao = linha.planejamento_da_sessao;
+      Object.assign(S.novaEv, { valor: linha.valor, pago: linha.pago, pago_em: linha.pago_em, forma_pagamento: linha.forma_pagamento });
       if (primeiraVez) {
+        const bp = $('#pag-nova'); if (bp) bp.innerHTML = blocoPagamento({ id: linha.id, ...S.novaEv });
         S.novaEv.planoMostrado = linha.planejamento_da_sessao || S.novaEv.planoMostrado;
         // O planejamento foi guardado e o campo da próxima sessão foi liberado no banco
         if (S.atual && S.atual.id === linha.paciente_id) S.atual.planejamento = '';
@@ -484,7 +522,7 @@ function render(){
   app.innerHTML = (MODO_DEMO ? `<div style="background:#7a4b00;color:#fff;text-align:center;padding:.55rem 1rem;font-weight:600">
       👀 DEMONSTRAÇÃO — pacientes fictícios, nada é salvo.
       <button class="btn-topo" style="margin-left:.5rem;min-height:36px;padding:.25rem .7rem" data-acao="sair">Sair da demonstração</button></div>` : '') +
-    topo() + '<div class="wrap">' + (S.tela === 'admin' ? telaAdmin() : S.tela === 'lista' ? telaLista() : telaPaciente()) +
+    topo() + '<div class="wrap">' + (S.tela === 'admin' ? telaAdmin() : S.tela === 'lista' ? telaLista() : S.tela === 'financeiro' ? telaFinanceiro() : telaPaciente()) +
     '<p class="rodape">Dados sigilosos — uso exclusivo da psicóloga responsável (LGPD e Código de Ética do Psicólogo).</p></div>';
   mostrarStatus();
   ligarTela();
@@ -544,6 +582,17 @@ function telaAdmin(){
       </details>
     </div>
     <div class="card">
+      <h2>💰 Financeiro</h2>
+      <p class="muted" style="margin-top:0">Por sigilo, os pacientes aparecem só pelas iniciais.</p>
+      ${navMes('adm-mes')}
+      ${S.finAdmin === null ? '<div class="vazio">Carregando…</div>' : S.finAdmin.erro ? `<p class="faixa aviso">${esc(S.finAdmin.erro)}</p>` : `
+        ${cartaoTotais(S.finAdmin)}
+        ${S.finAdmin.length ? `<div class="tabela-fin">${S.finAdmin.map(x => `<div class="lin-fin">
+            <span>${dataBR(x.data)}</span><span><strong>${esc(x.paciente)}</strong> · nº ${x.sessao}</span>
+            <span>${reais(x.valor)}</span><span>${x.pago ? '✅ Pago' + (x.forma ? ' · ' + esc(x.forma) : '') : '⏳ Pendente'}</span></div>`).join('')}</div>`
+          : '<p class="muted">Nenhuma sessão neste mês.</p>'}`}
+    </div>
+    <div class="card">
       <h2>Uso</h2>
       <p style="margin:.2rem 0">Pacientes cadastrados: <strong>${st.pacientes}</strong></p>
       <p style="margin:.2rem 0">Evoluções registradas: <strong>${st.evolucoes}</strong></p>
@@ -551,6 +600,11 @@ function telaAdmin(){
       <p style="margin:.2rem 0">Último acesso da psicóloga: <strong>${st.psicologa_ultimo_login ? dataHoraBR(st.psicologa_ultimo_login) : '—'}</strong></p>
       ${dias !== null && dias >= 5 ? '<p class="faixa aviso" style="margin-top:.6rem">No plano gratuito, o banco é pausado após 7 dias sem uso (os dados não se perdem, mas é preciso reativar no painel do Supabase).</p>' : ''}
       <button class="btn sec peq" data-acao="atualizar-admin" style="margin-top:.6rem">↻ Atualizar</button>
+    </div>
+    <div class="card">
+      <h2>👀 Demonstração</h2>
+      <p class="muted" style="margin-top:0">Veja o sistema por dentro como a psicóloga vê, com pacientes fictícios. Nada é salvo e nenhum dado real aparece.</p>
+      <button class="btn sec" data-acao="ver-demo">Abrir demonstração</button>
     </div>
     <div class="card">
       <h2>Conta da psicóloga</h2>
@@ -562,8 +616,92 @@ function telaAdmin(){
 }
 
 async function carregarStatusAdmin(){
-  const { data, error } = await sb.rpc('status_sistema');
-  S.statusAdmin = error ? { erro: 'Não foi possível carregar o status. Verifique a internet.' } : data;
+  const [st] = await Promise.all([sb.rpc('status_sistema'), carregarFinanceiroAdmin()]);
+  S.statusAdmin = st.error ? { erro: 'Não foi possível carregar o status. Verifique a internet.' } : st.data;
+}
+async function carregarFinanceiroAdmin(){
+  const m = limitesMes(S.finMes);
+  const { data, error } = await sb.rpc('financeiro_admin', { inicio: m.inicio, fim: m.fim });
+  S.finAdmin = error ? Object.assign([], { erro: 'Não foi possível carregar o financeiro.' }) : (data || []);
+}
+
+/* ---------- Financeiro ---------- */
+function cartaoTotais(lista){
+  const pagos = lista.filter(x => x.pago), pend = lista.filter(x => !x.pago);
+  const soma = (l) => l.reduce((t, x) => t + (Number(x.valor) || 0), 0);
+  return `<div class="totais">
+    <div class="tot ok"><span>Recebido</span><strong>${reais(soma(pagos))}</strong><small>${pagos.length} ${pagos.length === 1 ? 'sessão' : 'sessões'}</small></div>
+    <div class="tot aviso"><span>A receber</span><strong>${reais(soma(pend))}</strong><small>${pend.length} ${pend.length === 1 ? 'sessão' : 'sessões'}</small></div>
+  </div>`;
+}
+function navMes(acao){
+  const m = limitesMes(S.finMes);
+  return `<div class="linha-btns nav-mes"><button class="btn sec peq" data-${acao}="-1" aria-label="Mês anterior">‹</button>
+    <strong style="flex:1;text-align:center">${m.nome[0].toUpperCase() + m.nome.slice(1)}</strong>
+    <button class="btn sec peq" data-${acao}="1" aria-label="Próximo mês">›</button></div>`;
+}
+function telaFinanceiro(){
+  const nomes = Object.fromEntries(S.pacientes.map(p => [p.id, p.nome]));
+  const todos = S.fin || [];
+  const lista = todos.filter(x => S.finFiltro === 'todos' || (S.finFiltro === 'pagos' ? x.pago : !x.pago));
+  return `
+    <button class="voltar" data-acao="voltar">‹ Voltar para pacientes</button>
+    <h1>💰 Financeiro</h1>
+    ${S.finAberto && S.finAberto.qtd ? `<div class="faixa aviso">Total em aberto (todos os meses): <strong>${reais(S.finAberto.total)}</strong> em ${S.finAberto.qtd} ${S.finAberto.qtd === 1 ? 'sessão' : 'sessões'}.</div>` : ''}
+    ${navMes('fin-mes')}
+    ${S.fin === null ? '<div class="vazio">Carregando…</div>' : `
+    ${cartaoTotais(todos)}
+    <div class="abas">
+      ${[['todos','Todas'],['pendentes','Pendentes'],['pagos','Pagas']].map(([k,t]) => `<button class="aba ${S.finFiltro===k?'ativa':''}" data-fin-filtro="${k}">${t}</button>`).join('')}
+    </div>
+    ${lista.length ? lista.map(x => `<div class="evo">
+        <div class="cab"><button class="link" style="padding:0;font-weight:700;font-size:1.05rem;text-align:left" data-abrir-fin="${x.paciente_id}">${esc(nomes[x.paciente_id] || 'Paciente')}</button>
+          <span class="muted">${dataBR(x.data)} · Sessão nº ${x.numero}</span></div>
+        ${blocoPagamento(x)}</div>`).join('')
+      : '<div class="vazio">Nenhuma sessão neste mês' + (S.finFiltro !== 'todos' ? ' com esse filtro' : '') + '.</div>'}`}`;
+}
+async function carregarFinanceiro(){
+  const m = limitesMes(S.finMes);
+  const [mes, aberto] = await Promise.all([
+    sb.from('evolucoes').select('id,paciente_id,numero,data,valor,pago,pago_em,forma_pagamento').gte('data', m.inicio).lte('data', m.fim)
+      .order('data', { ascending: false }).order('numero', { ascending: false }),
+    sb.from('evolucoes').select('id,valor').eq('pago', false),
+  ]);
+  if (mes.error) { alerta('Não foi possível carregar o financeiro. Verifique a internet.'); S.fin = []; return; }
+  S.fin = (mes.data || []).sort((a, b) => (b.data || '').localeCompare(a.data || '') || (b.numero - a.numero));
+  const ab = aberto.data || [];
+  S.finAberto = { qtd: ab.length, total: ab.reduce((t, x) => t + (Number(x.valor) || 0), 0) };
+}
+
+/* Diálogo para marcar como pago */
+function dialogoPagamento(valor){
+  return new Promise(res => {
+    const f = document.createElement('div'); f.className = 'fundo';
+    f.innerHTML = `<div class="dialogo" role="dialog" aria-modal="true">
+      <h2>Registrar pagamento</h2>
+      <p style="margin:.2rem 0 1rem">Valor: <strong>${reais(valor)}</strong></p>
+      <div class="campo"><label>Forma de pagamento</label>
+        <div class="formas">${['Pix','Dinheiro','Cartão','Transferência'].map((x, i) => `<label class="opcao" style="margin:0"><input type="radio" name="forma" value="${x}" ${i===0?'checked':''}> <span>${x}</span></label>`).join('')}</div></div>
+      <div class="campo"><label for="pag-data">Data do pagamento</label><input type="date" id="pag-data" value="${hojeISO()}"></div>
+      <div class="linha-btns" style="justify-content:flex-end"><button class="btn sec" data-r="0">Cancelar</button><button class="btn" data-r="1">✓ Confirmar pagamento</button></div></div>`;
+    document.body.appendChild(f);
+    f.querySelectorAll('[data-r]').forEach(b => b.onclick = () => {
+      const ok = b.dataset.r === '1';
+      const r = ok ? { forma: f.querySelector('input[name=forma]:checked').value, data: f.querySelector('#pag-data').value || hojeISO() } : null;
+      f.remove(); res(r);
+    });
+  });
+}
+function acharSessao(id){
+  return S.evolucoes.find(e => e.id === id) || (S.fin || []).find(e => e.id === id) || (S.novaEv && S.novaEv.id === id ? S.novaEv : null);
+}
+async function salvarPagamento(id, campos){
+  for (const lista of [S.evolucoes, S.fin || []]) { const e = lista.find(x => x.id === id); if (e) Object.assign(e, campos); }
+  if (S.novaEv && S.novaEv.id === id) Object.assign(S.novaEv, campos);
+  agendarSalvar({ tabela:'evolucoes', id, campos });
+  await salvarAgora();
+  if (S.tela === 'financeiro') await carregarFinanceiro();
+  render();
 }
 
 /* ---------- Lista de pacientes ---------- */
@@ -585,7 +723,8 @@ function telaLista(){
       <div style="margin-top:.6rem"><button class="btn peq sec" data-acao="backup">💾 Fazer backup agora</button></div></div>` : ''}
     <div class="linha-btns" style="justify-content:space-between;margin-bottom:1rem">
       <h1 style="margin:0">Pacientes</h1>
-      <button class="btn" data-acao="novo-paciente">＋ Novo paciente</button>
+      <div class="linha-btns"><button class="btn sec" data-acao="financeiro">💰 Financeiro</button>
+      <button class="btn" data-acao="novo-paciente">＋ Novo paciente</button></div>
     </div>
     <div class="abas" role="tablist">
       <button class="aba ${S.listaAba==='ativos'?'ativa':''}" data-lista="ativos">Ativos (${nAtivos})</button>
@@ -715,6 +854,9 @@ function resumoSessoes(){
     <div><span class="grande-num">${ev.length}</span> ${ev.length === 1 ? 'sessão' : 'sessões'}</div>
     <div>Início: <strong>${dataBR(datas[0])}</strong></div>
     <div>Última: <strong>${dataBR(datas[datas.length-1])}</strong>${dias > 0 ? ` <span class="muted">(há ${dias} ${dias === 1 ? 'dia' : 'dias'})</span>` : ' <span class="muted">(hoje)</span>'}</div>
+    ${(() => { const ab = ev.filter(e => !e.pago); const tot = ab.reduce((t, e) => t + (Number(e.valor) || 0), 0);
+      return ab.length ? `<div style="flex-basis:100%">⏳ Em aberto: <strong>${reais(tot)}</strong> (${ab.length} ${ab.length === 1 ? 'sessão' : 'sessões'})</div>`
+                       : '<div style="flex-basis:100%">✅ Todas as sessões pagas</div>'; })()}
   </div>`;
 }
 
@@ -740,6 +882,7 @@ function abaEvolucoes(p){
         <input type="date" id="nova-data" value="${esc(n.data)}"></div>
       <div class="campo"><label for="nova-texto">Evolução</label>
         <textarea class="grande" id="nova-texto" placeholder="Escreva aqui a evolução da sessão…">${esc(n.texto)}</textarea></div>
+      <div id="pag-nova">${n.numeroReal ? blocoPagamento({ id: n.id, ...n }) : `<p class="muted" style="margin:0 0 1rem">💰 Pagamento (${reais(n.valor)}): disponível assim que você começar a escrever.</p>`}</div>
       <div class="linha-btns"><button class="btn" data-acao="concluir-nova">✓ Concluir</button>
         <span class="muted">Salva automaticamente enquanto você digita.</span></div>
     </div>`;
@@ -766,6 +909,19 @@ function abaEvolucoes(p){
       `<div class="vazio">${termo ? 'Nenhuma sessão com essa palavra.' : S.filtroData ? 'Nenhuma evolução nesta data.' : (S.novaEv ? '' : 'Nenhuma evolução registrada ainda.')}</div>`}`;
 }
 
+function blocoPagamento(e){
+  const semValor = e.valor == null;
+  return `<div class="pag ${e.pago ? 'pago' : 'pendente'}">
+    <div class="pag-linha">${e.pago
+      ? `✅ <strong>Pago</strong> · ${reais(e.valor)}${e.forma_pagamento ? ' · ' + esc(e.forma_pagamento) : ''}${e.pago_em ? ' · em ' + dataBR(e.pago_em) : ''}`
+      : `⏳ <strong>Pagamento pendente</strong> · ${semValor ? 'valor não definido' : reais(e.valor)}`}</div>
+    <div class="linha-btns">
+      ${e.pago ? `<button class="btn sec peq" data-despagar="${e.id}">↩ Marcar como pendente</button>`
+               : `<button class="btn peq" data-pagar="${e.id}">✓ Marcar como pago</button>`}
+      <button class="btn sec peq" data-mudar-valor="${e.id}">✏ Valor</button>
+    </div></div>`;
+}
+
 function cartaoEvolucao(e){
   const editando = S.editando === e.id;
   const versoes = S.versoes[e.id];
@@ -789,6 +945,7 @@ function cartaoEvolucao(e){
     ${versoes ? `<div style="margin-top:.6rem">${versoes.length ? versoes.map(v => `<div class="versao">
         <div class="quando">Versão salva em ${dataHoraBR(v.versao_de)} (data da sessão: ${dataBR(v.data)})</div>
         <div class="texto">${esc(v.texto)}</div></div>`).join('') : '<p class="muted">Esta evolução ainda não foi alterada depois de escrita.</p>'}</div>` : ''}
+    ${editando ? '' : blocoPagamento(e)}
     <div class="meta">Registrada em ${dataHoraBR(e.criado_em)}${e.atualizado_em && e.criado_em && (new Date(e.atualizado_em) - new Date(e.criado_em) > 600000) ? ' · última alteração em ' + dataHoraBR(e.atualizado_em) : ''}</div>
   </div>`;
 }
@@ -836,10 +993,7 @@ function telaLogin(){
     <div style="text-align:center;margin-top:.8rem">
       <button class="link" data-modo="esqueci">Esqueci minha senha</button><br>
       <button class="link" data-modo="criar">Primeiro acesso? Criar meu usuário</button>
-    </div>
-    <hr style="border:none;border-top:1px solid var(--line);margin:1rem 0">
-    <button class="btn sec largo" data-acao-demo="entrar">👀 Ver demonstração (pacientes fictícios)</button>
-    <p class="dica" style="text-align:center;margin:.4rem 0 0">Para conhecer o sistema. Nada é salvo e nenhum dado real aparece.</p>`;
+    </div>`;
   if (m === 'criar') corpo = `
     <h2>Criar usuário (primeiro acesso)</h2>
     <p class="muted">Este sistema tem só dois usuários: o da <strong>psicóloga</strong> e o do <strong>administrador</strong>. Depois que os dois forem criados, o cadastro fica fechado.</p>
@@ -873,8 +1027,6 @@ function telaLogin(){
 }
 
 function ligarLogin(){
-  const bd = document.querySelector('[data-acao-demo]');
-  if (bd) bd.onclick = () => { sessionStorage.setItem('consultorio_demo', '1'); location.reload(); };
   document.querySelectorAll('[data-modo]').forEach(b => b.onclick = () => { S.modoLogin = b.dataset.modo; S.msgLogin = null; render(); });
   const u = $('#usuario');
   if (u) u.addEventListener('input', () => { if (!u.value.includes('@')) { const l = limparUsuario(u.value); if (l !== u.value) u.value = l; } });
@@ -941,6 +1093,21 @@ function ligarTela(){
       const { error } = await sb.rpc('redefinir_senha_psicologa', { nova_senha: nova });
       if (error) alerta('Não foi possível: ' + error.message); else alerta('Senha da psicóloga alterada. Ela já pode entrar com a senha nova.');
       return; }
+    if (d.acao === 'financeiro') { await salvarAgora(); S.tela = 'financeiro'; S.fin = null; render(); await carregarFinanceiro(); render(); window.scrollTo(0,0); return; }
+    if (d.finMes) { S.finMes = mudarMes(S.finMes, Number(d.finMes)); S.fin = null; render(); await carregarFinanceiro(); render(); return; }
+    if (d.finFiltro) { S.finFiltro = d.finFiltro; render(); return; }
+    if (d.abrirFin) { abrirPaciente(d.abrirFin, 'evolucoes'); return; }
+    if (d.pagar) { const e = acharSessao(d.pagar); if (!e) return;
+      if (e.valor == null) { const v = lerValor(await pedirTexto('Qual o valor desta sessão? (ex.: 150,00)', 'text')); if (v == null) return; e.valor = v; }
+      const r = await dialogoPagamento(e.valor); if (!r) return;
+      await salvarPagamento(d.pagar, { valor: e.valor, pago: true, pago_em: r.data, forma_pagamento: r.forma }); toast('Pagamento registrado.'); return; }
+    if (d.despagar) { if (!(await confirmar('Marcar esta sessão como pagamento pendente?', 'Sim, pendente', 'Cancelar'))) return;
+      await salvarPagamento(d.despagar, { pago: false, pago_em: null, forma_pagamento: '' }); return; }
+    if (d.mudarValor) { const e = acharSessao(d.mudarValor); if (!e) return;
+      const v = lerValor(await pedirTexto(`Valor desta sessão (atual: ${reais(e.valor)}):`, 'text')); if (v == null) return;
+      await salvarPagamento(d.mudarValor, { valor: v }); return; }
+    if (d.admMes) { S.finMes = mudarMes(S.finMes, Number(d.admMes)); S.finAdmin = null; render(); await carregarFinanceiroAdmin(); render(); return; }
+    if (d.acao === 'ver-demo') { sessionStorage.setItem('consultorio_demo', '1'); location.reload(); return; }
     if (d.lista) { S.listaAba = d.lista; render(); return; }
     if (d.abrir) { abrirPaciente(d.abrir); return; }
     if (d.acao === 'novo-paciente') { novoPaciente(); return; }
@@ -993,7 +1160,7 @@ function ligarTela(){
       if (t.id === 'nova-texto') n.texto = t.value; else n.data = t.value || hojeISO();
       // Só cria a evolução no banco quando houver algo escrito
       if (n.texto.trim() || criados.has(n.id) || fila['evolucoes:' + n.id])
-        agendarSalvar({ tabela:'evolucoes', id:n.id, novo:true, campos:{ paciente_id: S.atual.id, data: n.data, texto: n.texto } });
+        agendarSalvar({ tabela:'evolucoes', id:n.id, novo:true, campos: criados.has(n.id) ? { data: n.data, texto: n.texto } : { paciente_id: S.atual.id, data: n.data, texto: n.texto, valor: n.valor } });
       return;
     }
     if (t.dataset.edTexto) {
@@ -1046,7 +1213,7 @@ async function novaEvolucao(){
   const { data } = await sb.from('pacientes').select('planejamento').eq('id', S.atual.id).maybeSingle();
   if (data) S.atual.planejamento = data.planejamento;
   S.filtroData = '';
-  S.novaEv = { id: uuid(), data: hojeISO(), texto: '', planoMostrado: (S.atual.planejamento || '').trim() };
+  S.novaEv = { id: uuid(), data: hojeISO(), texto: '', planoMostrado: (S.atual.planejamento || '').trim(), valor: lerValor(S.atual.dados?.valor), pago: false };
   render();
   const t = $('#nova-texto'); if (t) { t.focus(); t.scrollIntoView({ behavior:'smooth', block:'center' }); }
 }
@@ -1074,7 +1241,7 @@ async function trocarSenha(){
 }
 
 /* ============================== BACKUP ============================== */
-const TABELAS_BACKUP = ['pacientes','evolucoes','evolucoes_historico','pacientes_historico','planejamentos_historico'];
+const TABELAS_BACKUP = ['pacientes','evolucoes','evolucoes_historico','pacientes_historico','planejamentos_historico','pagamentos_log'];
 
 async function fazerBackup(){
   await salvarAgora();
@@ -1131,7 +1298,7 @@ async function restaurarBackup(dados){
     }
     await carregarPacientes();
     if (S.atual) { await abrirPaciente(S.atual.id, S.abaPaciente); } else render();
-    alerta(`Backup restaurado!\n\nRegistros trazidos de volta:\n• Pacientes: ${resumo.pacientes}\n• Evoluções: ${resumo.evolucoes}\n• Versões anteriores e planejamentos: ${resumo.evolucoes_historico + resumo.pacientes_historico + resumo.planejamentos_historico}\n\n(Registros que já existiam foram mantidos como estão.)`);
+    alerta(`Backup restaurado!\n\nRegistros trazidos de volta:\n• Pacientes: ${resumo.pacientes}\n• Evoluções: ${resumo.evolucoes}\n• Versões anteriores, planejamentos e pagamentos: ${resumo.evolucoes_historico + resumo.pacientes_historico + resumo.planejamentos_historico + (resumo.pagamentos_log || 0)}\n\n(Registros que já existiam foram mantidos como estão.)`);
   } catch (e) {
     console.error(e);
     alerta('A restauração não pôde ser concluída: ' + (e.message || e) + '\n\nNada foi apagado. Você pode tentar novamente.');

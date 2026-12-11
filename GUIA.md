@@ -25,6 +25,14 @@ O sistema aceita no máximo esses 2 usuários, um de cada tipo. Depois disso, ni
 - Recomendado para dados clínicos: **plano Pro (US$ 25/mês)** — backups diários automáticos, sem pausa, 8 GB.
 - Em qualquer plano: ela deve usar **Menu → Fazer backup** toda semana e guardar o arquivo em local seguro. O app lembra quando passar de 7 dias.
 
+## Pagamentos
+- **Psicóloga:** cada sessão mostra "Pagamento pendente" ou "Pago". O botão "Marcar como pago" pergunta a forma (Pix, dinheiro, cartão, transferência) e a data. O valor vem do campo "Valor da sessão" do paciente e pode ser alterado por sessão. A tela **💰 Financeiro** mostra o mês: recebido, a receber e o total em aberto.
+- **Administrador:** no painel, o cartão **Financeiro** mostra o mesmo resumo, com os pacientes só pelas **iniciais** (sigilo).
+- Toda mudança de pagamento fica registrada para sempre e vai junto no backup.
+
+## Demonstração
+No painel do administrador há o botão **"Abrir demonstração"**: mostra o sistema como a psicóloga vê, com pacientes fictícios. Nada é salvo.
+
 ## Aumentar o armazenamento
 No painel do administrador, cartão **Armazenamento**: a barra fica laranja aos 70% e vermelha aos 90%, e a psicóloga também recebe um aviso a partir de 85%.
 O botão **"Aumentar armazenamento"** abre a página de planos do Supabase. Mude para **Pro** e depois marque "Pro (8 GB)" no painel. Os dados não mudam de lugar.
